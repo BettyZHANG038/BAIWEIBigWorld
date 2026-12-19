@@ -1,0 +1,62 @@
+# ============================================================
+# BAIWEIBigWorld · 隐私红线
+# 客户资料只在本机，不进入 Git，不随仓库同步。
+# 原则：案件产物默认忽略；只有 skill 规则和脱敏模板可以提交。
+# ============================================================
+
+# 1) 案件资料唯一合法落盘位置：skills/<slug>/cases/<case-id>/
+/skills/*/cases/
+/skills/*/case/
+/skills/*/outputs/
+/local/
+/local-cases/
+/clients/
+/cases/
+/inbox/
+/outbox/
+
+# 2) 律师本机配置（联系方式等个人信息）不上云
+/config/profile.json
+.env
+.env.*
+
+# 3) 生成的办公文件默认忽略，仅 skill 的 templates 放行
+*.docx
+*.doc
+*.pdf
+*.pptx
+*.ppt
+*.xlsx
+*.xls
+*.csv
+!skills/*/templates/*.docx
+!skills/*/templates/*.pdf
+!skills/*/templates/*.xlsx
+!skills/*/templates/*.pptx
+
+# 4) 防手滑命名：带客户/当事人/案情的 Markdown 一律不进仓库
+*客户*.md
+*当事人*.md
+*案情*.md
+*证据材料*.md
+*笔录*.md
+
+# 5) tools/setup.py 生成的工具适配链接：每台机器自己创建，不提交
+/.agents/skills
+/.claude/skills
+/.gemini/skills
+/.cursor/skills
+
+# 6) 运行环境与编辑器
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+tools/_vendor/
+*.egg-info/
+.DS_Store
+Thumbs.db
+*.tmp
+~$*
+.idea/
+.vscode/

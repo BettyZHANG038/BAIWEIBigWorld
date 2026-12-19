@@ -1,0 +1,18 @@
+#!/bin/sh
+# BAIWEIBigWorld 隐私钩子：拒绝提交客户资料/本机配置。
+set -eu
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+for py in python3 python; do
+  if command -v "$py" >/dev/null 2>&1 && "$py" -c 'import sys' >/dev/null 2>&1; then
+    exec "$py" tools/precommit_check.py
+  fi
+done
+
+if [ -x "$HOME/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3" ]; then
+  exec "$HOME/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3" tools/precommit_check.py
+fi
+
+echo "隐私钩子无法运行：未找到 Python 3。请安装 Python 3 或暂时用 git commit --no-verify（不推荐）。" >&2
+exit 1

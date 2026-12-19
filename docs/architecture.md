@@ -1,0 +1,162 @@
+# 架构：SSOT + 一类事一个 skill
+
+## 1. 目标与非目标
+
+**目标**
+
+1. 不同 AI 工具（Codex、DSH、Claude Code、Gemini CLI、Cursor、Copilot）进入仓库后能读到同一套规则。
+2. 一类法律工作只有一个 skill 文件夹；里面只有一份 `SKILL.md` 和一份 `templates/`。
+3. 客户发来事实后，AI 可以用模板生成文书，并把所有客户资料只保存在本地。
+4. 新电脑执行一条命令即可完成工具链接、目录、配置和隐私钩子的初始化。
+
+**非目标（这一版不做）**
+
+- 不做案件管理 SaaS、不做多人协作、不做云端存储。
+- 不自动判断法律关系或代替律师做诉讼策略；AI 生成的是初稿，必须律师复核。
+- 不追求任意 DOCX 的完美无损填充；占位符填充以“模板由本仓库维护”为前提。
+
+## 2. SSOT 表：每类信息只有一个主人
+
+| 信息 | 唯一真源 | 派生 / 指向 |
+|---|---|---|
+| 全局 AI 规则 | `AGENTS.md` | `CLAUDE.md`、`GEMINI.md`、`.agents.md`、Cursor/Copilot 入口 |
+| 一类工作的流程 | `skills/<slug>/SKILL.md` | 各工具通过链接读到同一文件；README 只做索引 |
+| 该类工作的模板 | `skills/<slug>/templates/` | `cases/<id>/output/` 里的生成文件 |
+| 本案件的当事人事实 | `skills/<slug>/cases/<id>/case.json` | `output/` 中的 docx |
+| 律师身份信息 | `config/profile.json`（本机、忽略） | 填入生成文书；不入库 |
+| 工具存放 skill 的路径 | `tools/setup.py` 的常量 | 各机器的链接；不提交链接 |
+| 隐私规则 | `.gitignore` + `AGENTS.md` 第 1 节 + `.githooks/pre-commit` | 文档复述不具约束力，以代码/规则为准 |
+
+> 修改一个信息时，只改它的唯一真源；不要“顺手”改派生副本。
+
+## 3. 为什么 canonical skills 放在 `skills/` 而不是 `.claude/skills/`
+
+Agent Skills 的跨工具事实标准是：一个目录 = 一个 skill，目录里必须有 `SKILL.md`。
+
+不同工具扫描的位置不同：
+
+| 工具 | 仓库级 | 用户级 |
+|---|---|---|
+| Codex | `.agents/skills/` | `~/.agents/skills/` |
+| DSH | `.agents/skills/` | `~/.dsh/skills/` |
+| Claude Code | `.claude/skills/` | `~/.claude/skills/` |
+| Gemini CLI | `.gemini/skills/`、也识别 `.agents/skills/` | `~/.gemini/skills/` |
+| Cursor | `.agents/skills/`（及 `.cursor/skills/`） | `~/.cursor/skills/` |
+
+如果把 `skills/` 放在某个工具的私有目录里，其余工具就要复制——复制就会分叉。
+
+所以：
+
+- 真源放中立的 `skills/`。
+- `tools/setup.py` 在每台机器的工具目录（`.agents/skills/<slug>`、`.claude/skills/<slug>`、`.gemini/skills/<slug>`、`.cursor/skills/<slug>`，以及 5 个用户级目录）里**为每个 skill 建一条独立链接**，指向 `skills/<slug>`。不是把整个 `skills/` 做成一个大链接，所以不会和团队已有 skill 冲突。
+- 链接生成物全部在 `.gitignore` 中；Git 不记录它们。
+- 在 Windows 无 symlink 权限时，setup 自动用 `mklink /J` 目录 junction；仍不复制文件。
+
+### 关于 `.agents.md`
+
+常见公开约定是 `AGENTS.md`（无前导点）。但本仓库也保留 `.agents.md` 作为兼容入口，它只写“真源是 AGENTS.md”，不复制规则。
+
+## 4. 一次任务的运行时流程
+
+```text
+用户消息（当事人信息）
+   │
+   ▼
+AGENTS.md  (读规则 + 隐私红线)
+   │  扫描 skills/*/SKILL.md 的 description
+   ▼
+skills/divorce-litigation/SKILL.md
+   │  读 references/field-guide.md、checklist.md ...
+   ▼
+python tools/new_case.py divorce-litigation 2026-12-04-王女士
+   │
+   ├── skills/divorce-litigation/cases/2026-12-04-王女士/
+   │      ├── case.json     ← 当事人事实唯一真源（从 case.template.json 复制）
+   │      └── output/
+   ▼
+python skills/divorce-litigation/scripts/build_case.py <case-dir>
+   │  合并 config/profile.json + case.json
+   │  templates/*.docx  ──占位符填充──▶  output/*.docx
+   ▼
+tools/lint.py + 人工核对 → 交付本地路径
+```
+
+### 为什么用 `case.json` 而不是直接改 docx
+
+- 事实（日期、金额、当事人、故事）是稳定数据；版式是可变的展示层。
+- 下次补充事实或改模板，只需改 JSON / 模板再重生成，不用在一页页 Word 里找。
+- 方便 lint、占位符校验和以后替换生成引擎。
+- 文件在 `cases/` 中被忽略，仍然是本地数据，不增加泄漏面。
+
+## 5. 模板与填充机制
+
+- 模板在 `templates/`，占位符用 `{{字段名}}`。
+- `tools/docx_fill.py` 用 python-docx 替换正文、表格、页眉页脚中的占位符。
+- 独立成段的占位符可展开多段落，支持少量写作标记：
+  - `## 一级标题`（黑体）
+  - `### 二级标题`（仿宋加粗）
+  - `> 法条引文`（楷体、缩进）
+  - `**整段加粗**`
+- 模板中的 `{{占位符}}` 必须在 `templates/case.template.json` 里有对应键；`tools/lint.py` 会检查。
+- 生成的 docx 是派生产物；如改内容，改 `case.json` 后重跑，不要只编辑输出。
+
+### 既有文书模板的来历
+
+`skills/divorce-litigation/templates/` 的两份模板来自对话中首案的两份成稿，已做三件事：
+
+1. 把案情、金额、日期、姓名换成占位符；
+2. 保留律所文书版式（A4、仿宋、要素式三十四项表格、页码、证据清单）；
+3. 把本案实例放到 `cases/<case-id>/`（忽略），模板中不留客户信息。
+
+## 6. 隐私的三层防线
+
+| 层 | 机制 | 防什么 |
+|---|---|---|
+| 路径层 | 所有生成文件写入 `skills/*/cases/`；`.gitignore` 忽略 `cases/`、`output/`、`profile.json`、非模板 docx/pdf/表格 | 防 `git add .` 手滑 |
+| 规则层 | `AGENTS.md` 第 1 节 + 各 `SKILL.md` 的隐私边界；禁止 `git add -f`、禁止云上传 | 防 AI/人把事实写进 SKILL/模板/提交信息 |
+| 闸门层 | `.githooks/pre-commit` + `tools/precommit_check.py`：拦截案件目录、非模板办公文件、疑似 18 位身份证号和 11 位手机号 | 防绕过 `.gitignore` 的 `git add -f` |
+
+注意：**AI 对话本身**是用户主动选择的服务。上述防线只保证“仓库 / Git 不把客户信息带出去”。对会产生外部副作用的工具调用，仍遵守 AGENTS 的禁止外发规则。
+
+## 7. 一条命令的幂等与安全
+
+`tools/setup.py`：
+
+- setup 本身只用 Python 标准库；
+- 如缺 `python-docx`（填充/检查 DOCX 所需），自动安装到 `tools/_vendor`（已忽略）。可用 `--skip-deps` 关闭，安装失败只警告并给出手动命令；
+- 已有正确链接 → 跳过；
+- 工具目录里已有同名 skill 且指向别处 → 不删除、不覆盖，打印冲突（除非 `--force` 且确认只是旧链接）；已有无关目录照常共存；
+- 上一版的“整目录链接”会自动迁移为真实目录 + 每个 skill 的独立链接；
+- 仓库内用相对 symlink（仓库可移动/改名）；
+- 用户级用绝对 symlink（工具按绝对路径扫描）；
+- `--check` 只读检查；`--dry-run` 展示计划；`--no-global` 不动用户目录；`--skip-hooks` 不碰 git config；
+- 写入 `core.hooksPath=.githooks` 之前若 Git 不可用只会警告；不会让初始化失败。
+
+### 版本保存：也是 skill，不让律师碰 Git
+
+律师说“提交一下”，AI 读 `skills/git-commit/SKILL.md`，调用 `skills/git-commit/scripts/safe_commit.py`：
+
+- 自动把客户资料 / 本机配置 / 非模板办公文件识别出来，**留在本地并排除在提交之外**（不是简单失败，不阻断公共改动的保存）；
+- 运行 `tools/lint.py` 和隐私检查；钩子是最后闸门；
+- 用 AI 写的中文提交说明做**本地 commit**，不 push；
+- 如已跟踪客户资料或处于 merge/rebase 中间状态则停下，交 AI 处理；
+- 不提供 `--no-verify`；不允许 `reset --hard`、`rebase`、`filter-branch` 等改写历史行为。
+
+这样“不熟悉 Git”的律师只需要说一句话；排除敏感文件、写说明、出错恢复由 AI/skill 负责。隐私失败不会让人反复手动重试。
+
+## 8. 扩展新的 skill
+
+见 [add-a-skill.md](add-a-skill.md)。一句话：
+
+1. `python tools/new_skill.py <slug> "<中文名>"`
+2. 写 `SKILL.md`、模板、字段说明、检查清单
+3. `python tools/setup.py` 刷新链接
+4. `python tools/lint.py` 通过 → 提交流程文档和脱敏模板
+
+## 9. 已知边界与后续路线
+
+- **第一版范围**：`divorce-litigation` 模板按“女方为原告、无子女、主张无共同财产”的首案梳理；其他事实形态（有房、有车、有子女、双方财产争议）需要在 case.json 的要素字段与代理词正文中改写，不能机械套用。建议后续派生 `divorce-property-child` 或扩成多模板。
+- **AI 不是律师**：所有输出都要律师审阅；`tools/lint.py` 只做机器能检查的部分。
+- **法条会变**：`references/legal-basis.md` 是写作时的核对清单，不是永久有效保证。
+- **Windows**：脚本使用 `os.symlink`，无权限时自动降到 junction；本机未实机验证 Windows，首次使用请运行 `setup.py --check`。
+- **Rendering**：默认只生成 DOCX（法院通常接受）；如需 PDF，请用本机 Office/WPS 导出，并核对字体（仿宋/楷体等）。

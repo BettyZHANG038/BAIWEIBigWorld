@@ -1,0 +1,6 @@
+---
+description: BAIWEIBigWorld 全局规则入口（唯一真源 AGENTS.md）
+alwaysApply: true
+---
+
+开始任何操作前，请完整阅读仓库根目录的 `AGENTS.md`，以及当前任务对应 `skills/<slug>/SKILL.md`。本文件只做入口，不复制规则。

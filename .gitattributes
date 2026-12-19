@@ -1,0 +1,16 @@
+* text=auto eol=lf
+
+*.docx binary
+*.doc binary
+*.pdf binary
+*.pptx binary
+*.xlsx binary
+*.png binary
+*.jpg binary
+
+*.sh text eol=lf
+*.py text eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.md text eol=lf
+*.json text eol=lf

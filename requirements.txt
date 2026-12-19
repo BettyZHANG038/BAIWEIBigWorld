@@ -1,0 +1,2 @@
+# DOCX 模板填充与检查所需（setup.py 本身只用标准库）
+python-docx>=1.1.0
