@@ -3,7 +3,7 @@
 """安全提交：让律师不用懂 Git，AI 也能可靠地把公共改动存成一个版本。
 
 原则：
-  - 客户资料/本机配置永不进入提交（检测到就自动留在本地，不阻断其他公共改动）。
+  - 除已完成隐私处理的模板外，客户资料/本机配置永不进入提交（检测到就自动排除，不阻断其他公共改动）。
   - 先跑仓库自检 + 隐私检查，再 commit；绝不使用 --no-verify。
   - 只做本地 commit，不 push；不重写历史；不覆盖别人的提交。
   - 出错时给律师能看懂的话。
@@ -73,7 +73,7 @@ def main() -> int:
         print("发现客户资料已经进入 Git 历史，这不是一次普通提交能修复的。我已停止提交：")
         for p in bad_tracked[:20]:
             print("  ✗ " + p)
-        print("请把这句话发给 AI：帮我清理 Git 历史里的客户资料，并改用本地 cases 目录。")
+        print("请把这句话发给 AI：帮我检查 Git 历史里的客户资料；非模板文件应留在本地 cases 或经授权的私密库，模板应先完成隐私处理。")
         return 2
 
     paths = changed_paths()
@@ -88,7 +88,7 @@ def main() -> int:
     for p in public:
         print("  · " + p)
     if sensitive:
-        print("\n以下文件疑似客户资料/本机配置，只留在本地，不会进入 Git：")
+        print("\n以下文件疑似客户资料/本机配置，已排除在提交之外；可继续按授权保存在本机 cases 或私密库：")
         for p in sensitive:
             print("  · " + p)
 
@@ -97,7 +97,7 @@ def main() -> int:
         return 0
 
     if not public:
-        print("\n没有可提交的公共文件；客户资料未动。")
+        print("\n没有可提交的公共文件；被排除的客户资料未动。")
         return 0
 
     # 2. 暂存全部，然后立即把敏感文件从暂存区移除（它们可能因未忽略而被 add 进来）
@@ -126,7 +126,8 @@ def main() -> int:
     print("\n运行仓库自检…")
     import subprocess
     lint = subprocess.run([sys.executable, str(ROOT / "tools" / "lint.py")],
-                          cwd=str(ROOT), capture_output=True, text=True)
+                          cwd=str(ROOT), capture_output=True, text=True,
+                          encoding="utf-8", errors="replace")
     if lint.returncode != 0:
         print("自检没有通过，我没有提交。请让 AI 修复下面的提示后再提交：\n")
         print((lint.stdout + lint.stderr).strip())
@@ -135,7 +136,8 @@ def main() -> int:
 
     # 4. 提交前再用同一套隐私检查扫一遍暂存内容（钩子仍会再拦一次）
     guard = subprocess.run([sys.executable, str(ROOT / "tools" / "precommit_check.py")],
-                           cwd=str(ROOT), capture_output=True, text=True)
+                           cwd=str(ROOT), capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
     if guard.returncode != 0:
         print("隐私检查没有通过，我没有提交：\n")
         print((guard.stdout + guard.stderr).strip())

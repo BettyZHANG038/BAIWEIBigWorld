@@ -2,7 +2,8 @@
 # -*- coding: utf-8 -*-
 """Git pre-commit 隐私闸门。
 
-由 .githooks/pre-commit 调用。只要暂存区出现疑似客户资料，就拒绝提交。
+由 .githooks/pre-commit 调用。拦截至暂存区的非模板客户资料和本机密钥；
+templates/ 是唯一例外，但入库前必须先完成姓名、身份证号、地址等隐私处理。
 可用 --staged 显式传参（默认就是检查暂存区）。
 """
 
@@ -22,7 +23,7 @@ FORBIDDEN_FILES = {"config/profile.json", ".env"}
 SENSITIVE_SUFFIXES = (".docx", ".doc", ".pdf", ".pptx", ".ppt", ".xlsx", ".xls", ".csv")
 SENSITIVE_NAME_WORDS = ("客户", "当事人", "案情", "笔录", "证据材料")
 
-# 18 位中国身份证号（末位可为 X）；或 11 位手机号。模板里应使用 × 或 {{占位符}}，不会命中。
+# 18 位中国身份证号（末位可为 X）；或 11 位手机号。模板中的直接身份字段须换成占位符或匿名值，正文字段仍不应出现真实身份证号或手机号。
 ID_RE = re.compile(r"(?<![0-9A-Za-z])([1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[0-9Xx])(?![0-9A-Za-z])")
 PHONE_RE = re.compile(r"(?<![0-9A-Za-z])1[3-9]\d{9}(?![0-9A-Za-z])")
 

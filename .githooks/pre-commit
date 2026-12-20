@@ -3,6 +3,7 @@
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+export PYTHONUTF8=1
 
 for py in python3 python; do
   if command -v "$py" >/dev/null 2>&1 && "$py" -c 'import sys' >/dev/null 2>&1; then
@@ -10,9 +11,12 @@ for py in python3 python; do
   fi
 done
 
-if [ -x "$HOME/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3" ]; then
-  exec "$HOME/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3" tools/precommit_check.py
-fi
+DSH_PY="$HOME/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python"
+for candidate in "$DSH_PY/bin/python3" "$DSH_PY/python.exe"; do
+  if [ -x "$candidate" ] && "$candidate" -c 'import sys' >/dev/null 2>&1; then
+    exec "$candidate" tools/precommit_check.py
+  fi
+done
 
 echo "隐私钩子无法运行：未找到 Python 3。请安装 Python 3 或暂时用 git commit --no-verify（不推荐）。" >&2
 exit 1

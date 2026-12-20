@@ -52,5 +52,5 @@ def run_git(root, *args: str, text: bool = True, timeout: int = 120):
     """在 root 仓库执行 git，统一关闭中文路径转义。"""
     return subprocess.run(
         [find_git(), "-c", "core.quotePath=false", *args],
-        cwd=str(root), capture_output=True, text=text, timeout=timeout,
+        cwd=str(root), capture_output=True, text=text, encoding="utf-8", errors="replace", timeout=timeout,
     )

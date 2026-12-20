@@ -51,7 +51,7 @@ metadata:
 
 ## 隐私边界
 
-客户信息只允许写入 `cases/<case-id>/`。不得写入本 SKILL、templates、references。
+客户信息只允许写入 `cases/<case-id>/` 或用户授权的私密业务库。除按 AGENTS.md 完成隐私处理的模板外，客户信息不上库，不得写入本 SKILL、references、docs 等非模板文件。
 """
 
 CASE_TEMPLATE = {
@@ -89,7 +89,7 @@ def main() -> int:
     )
     (target / "references" / "checklist.md").write_text(
         "# 交付前检查\n\n- [ ] 无残留 {{占位符}}\n- [ ] 当事人信息、日期、金额、管辖法院核对\n"
-        "- [ ] 引用的法律依据核对\n- [ ] 仅保存在 cases/ 本地目录\n- [ ] 已提示律师复核\n",
+        "- [ ] 引用的法律依据核对\n- [ ] 客户案件仅保存在 cases/ 本机目录或获授权的私密业务库；入库模板已完成隐私处理\n- [ ] 已提示律师复核\n",
         encoding="utf-8",
     )
 

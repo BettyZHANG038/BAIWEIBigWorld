@@ -1,8 +1,8 @@
 # BAIWEIBigWorld
 
-张律及团队共用的 **AI-native 律师工作流仓库**。
+张律个人使用的 **AI-native 律师工作流仓库**。
 
-一句话：**一个文件夹 = 一类法律工作 = 一个 skill**；`SKILL.md` 是流程，`templates/` 是模板；客户的案情只落到该文件夹下被 `.gitignore` 保护的 `cases/`，只在本机存在。
+一句话：**一个文件夹 = 一类法律工作 = 一个 skill**；`SKILL.md` 是流程，`templates/` 是模板；客户案情保存在该文件夹下被 `.gitignore` 保护的 `cases/` 或你控制的私密业务库中。**除按规则完成隐私处理的模板外，客户信息不上库。**
 
 ## 给律师：只需要记住三件事
 
@@ -48,10 +48,10 @@ AGENTS.md                 唯一全局规则（AI 必须先读）
 CLAUDE.md / GEMINI.md / .agents.md 等   只指向 AGENTS.md 的薄适配层
 skills/<slug>/            一类法律工作
   SKILL.md                这个 skill 的唯一流程（AI 识别入口）
-  templates/              唯一模板（脱敏、带 {{占位符}}）
+  templates/              唯一模板（直接身份字段已隐私处理，可保留其余案情）
   references/             法条、写作框架、交付检查
   scripts/                这个 skill 的生成脚本
-  cases/                  客户案件（gitignored，只在本机）
+  cases/                  客户案件本机工作副本（gitignored）
     <case-id>/
       case.json          本案事实的唯一真源
       source/            可选：原始材料
@@ -65,11 +65,10 @@ docs/                     架构说明、新增 skill 指南
 
 | skill | 用途 |
 |---|---|
-| [divorce-litigation](skills/divorce-litigation/SKILL.md) | 离婚诉讼（女方为原告）：要素式民事起诉状、代理词、证据清单；模板来自首案并已脱敏 |
+| [divorce-litigation](skills/divorce-litigation/SKILL.md) | 离婚诉讼（女方为原告）：要素式民事起诉状、代理词、证据清单；模板可保留案情，但直接身份信息已替换为占位符 |
 | [git-commit](skills/git-commit/SKILL.md) | 安全提交：自动排除客户资料、运行自检与隐私钩子、生成中文提交说明、只做本地 commit（不自动 push） |
 
-**第一个 business skill（divorce-litigation）** 的本地首案实例在
-`skills/divorce-litigation/cases/` 下的 `<case-id>/`（被忽略，不上云）。模板在 `templates/`，是脱敏后的 `complaint-element.docx`、`argument.docx`、`evidence-list.docx` 和 `case.template.json`。
+**第一个 business skill（divorce-litigation）** 的本机案件工作副本在 `skills/divorce-litigation/cases/` 下（被 Git 忽略）。模板在 `templates/`：其中 `complaint-element.docx` 已替换并参数化为新版要素式起诉状模板，身份、诉请、事实理由、诉请依据由 `case.json` 填写，“对纠纷解决方式的意愿”板块固定保留模板内容。
 
 ## 手动运行（AI 也会调用这些命令）
 
@@ -88,7 +87,9 @@ python skills/git-commit/scripts/safe_commit.py -m "更新……"
 
 ## 隐私（红线）
 
-- `skills/*/cases/`、`config/profile.json`、以及 `templates/` 之外的所有 docx/pdf/xlsx 均被 `.gitignore` 忽略。
-- **不要 `git add -f`**，不要把客户信息写进 `SKILL.md`、模板、README、提交信息。
-- `git-commit` 脚本和隐私钩子会自动检测并排除客户资料；发现被强行暂存的敏感文件时，会停下来提示，不提交。
+- **核心口径：除模板外，客户信息不上库。** 客户信息可保存在本机 `cases/` 或你明确授权、仅本人可用的伙伴云私密库；未经授权不得另传其他云盘、网盘、第三方网站或外部服务。
+- `skills/*/cases/`、`config/profile.json` 以及 `templates/` 之外的所有 docx/pdf/xlsx 被 `.gitignore` 忽略。**不要 `git add -f`**。
+- `templates/` 是唯一例外：以真实文书制作模板时，必须先把所有自然人姓名、身份证号码、地址、电话、出生日期等直接身份或联系信息替换为占位符或匿名值，并清理文档元数据；其余案情、诉请、金额、日期和版式可以保留。未处理的真实文书不得入库。
+- 不要把客户信息写进 `SKILL.md`、`references/`、`docs/`、`README.md`、非模板文件或提交信息。
+- `git-commit` 脚本和隐私钩子会自动检测并排除客户资料；发现被强行暂存的敏感文件时，会停下来提示，不提交。推送前仍须逐项核对模板脱敏情况。
 - 规则全文见 [AGENTS.md](AGENTS.md)，架构见 [docs/architecture.md](docs/architecture.md)。

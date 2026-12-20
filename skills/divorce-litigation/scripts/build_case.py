@@ -214,7 +214,7 @@ def main() -> int:
         print("\n需律师核对（不阻断初稿）：")
         for w in warnings:
             print("  ! " + w)
-    print("\n提醒：客户信息只在本地 cases/ 目录；不要 git add -f；请按 references/checklist.md 复核后再提交法院。")
+    print("\n提醒：客户信息不得进入非模板入库文件；不要 git add -f；请逐项核对本案事实、诉请、证据与模板占位符，并按 references/checklist.md 复核后再提交法院。")
     return 0
 
 

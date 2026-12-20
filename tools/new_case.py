@@ -82,7 +82,7 @@ def main() -> int:
     print("\n下一步：")
     print(f"  1. 填写：{case_json}")
     print("  2. 按该 skill 的 SKILL.md 生成到 output/")
-    print("\n提醒：cases/ 已被 .gitignore 忽略，只在本机保存；不要 git add -f。")
+    print("\n提醒：cases/ 已被 .gitignore 忽略，是客户案件的本机工作副本；除完成隐私处理的模板外，客户信息不上库，不要 git add -f。")
     return 0
 
 
