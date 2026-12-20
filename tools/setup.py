@@ -2,12 +2,13 @@
 # -*- coding: utf-8 -*-
 """BAIWEIBigWorld：一条命令配置本机 AI 工具环境（无第三方依赖）。
 
-做五件事：
+做六件事：
 1. 在仓库内和用户目录建立 skill 链接（链接，不复制）；
 2. 为每个 skill 创建本地 cases/ 目录（已被 .gitignore 忽略）；
 3. 若 config/profile.json 不存在，从 example 复制空白配置；
 4. 检查/安装 python-docx 到 tools/_vendor；
-5. 尝试启用 .githooks/pre-commit 隐私钩子。
+5. 把各 skill 的白话介绍汇编到根目录《技能手册.html》；
+6. 尝试启用 .githooks/pre-commit 隐私钩子。
 
 用法：
     python tools/setup.py                 # 配置
@@ -28,6 +29,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+from build_skills_page import CatalogError, build_page, verify_page  # noqa: E402
 from gitutil import find_git, run_git  # noqa: E402
 
 SKILLS_DIR = ROOT / "skills"
@@ -211,13 +213,19 @@ def main() -> int:
 
     if args.check:
         ok = check_links(skills, not args.no_global)
+        page_issues = verify_page(ROOT)
+        for issue in page_issues:
+            print(f"  ✗ {issue}")
+        if not page_issues:
+            print("  = 技能手册已是最新")
+        ok = ok and not page_issues
         print("检查结果：" + ("通过" if ok else "存在缺失，请运行 python tools/setup.py"))
         return 0 if ok else 1
 
     dry = args.dry_run
     ok = True
 
-    print("\n[1/5] 仓库内 skill 链接（每个工具目录下按 skill 独立链接）")
+    print("\n[1/6] 仓库内 skill 链接（每个工具目录下按 skill 独立链接）")
     for root in REPO_ROOTS:
         # 兼容上一版：如果 .claude/skills 等整个目录是指向本仓库 skills 的旧链接，
         # 自动迁移为真实目录 + 每个 skill 一条链接（不触碰别处的 skill）。
@@ -240,14 +248,14 @@ def main() -> int:
             ok = ok and status in ("ok", "created")
 
     if not args.no_global:
-        print("\n[2/5] 用户级 skill 链接")
+        print("\n[2/6] 用户级 skill 链接")
         for root in GLOBAL_ROOTS:
             for skill in skills:
                 status = make_dir_link(root / skill.name, skill, relative=False, dry=dry,
                                        force=args.force)
                 ok = ok and status in ("ok", "created")
 
-    print("\n[3/5] skill 的本地 cases/ 目录（gitignored）")
+    print("\n[3/6] skill 的本地 cases/ 目录（gitignored）")
     for skill in skills:
         cases = skill / "cases"
         if cases.is_dir():
@@ -258,7 +266,7 @@ def main() -> int:
             cases.mkdir(parents=True, exist_ok=True)
             print(f"  + 已创建：{cases}")
 
-    print("\n[4/5] 本机律师配置")
+    print("\n[4/6] 本机律师配置")
     if PROFILE.is_file():
         print(f"  = 已存在：{PROFILE}")
     elif PROFILE_EXAMPLE.is_file():
@@ -272,12 +280,32 @@ def main() -> int:
     else:
         print(f"  ! 缺少示例配置：{PROFILE_EXAMPLE}")
 
-    print("\n[5/5] python-docx（生成/检查 DOCX 的依赖）")
+    print("\n[5/6] python-docx（生成/检查 DOCX 的依赖）")
     deps_ok = True
     if dry:
         print("  · 配置时会检查并在缺失时安装到 tools/_vendor")
     else:
         deps_ok = ensure_docx_dependency(args.skip_deps)
+
+    print("\n[6/6] 技能手册（根目录，可离线双击阅览）")
+    if dry:
+        print("  · 将按 skills/*/SKILL.md 与 catalog.json 重新汇编《技能手册.html》")
+    else:
+        try:
+            page_result = build_page(ROOT)
+            if page_result.changed:
+                print(
+                    f"  + 已同步：{page_result.output.name}，"
+                    f"{page_result.skill_count} 个工作流（快照 {page_result.snapshot}）"
+                )
+            else:
+                print(
+                    f"  = 已是最新：{page_result.output.name}，"
+                    f"{page_result.skill_count} 个工作流（快照 {page_result.snapshot}）"
+                )
+        except CatalogError as exc:
+            print(f"  ! 技能手册未同步：{exc}")
+            ok = False
 
     if not args.skip_hooks and not dry:
         print("\n[额外] Git 隐私钩子")
@@ -290,7 +318,7 @@ def main() -> int:
     elif ok:
         print("\n链接配置完成，但 python-docx 依赖未就绪；请按上面的提示安装后再生成文书。")
     else:
-        print("\n有部分链接冲突/失败，请查看上面的提示；不会覆盖真实目录。")
+        print("\n有部分配置或同步失败，请查看上面的提示；不会覆盖真实目录。")
     return 0 if ok else 1
 
 

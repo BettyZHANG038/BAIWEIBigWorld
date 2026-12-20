@@ -9,11 +9,15 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from build_skills_page import CatalogError, build_page  # noqa: E402
+
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 SKILL_TEMPLATE = """---
@@ -61,6 +65,33 @@ CASE_TEMPLATE = {
     "文书日期": "",
 }
 
+CATALOG_TEMPLATE = {
+    "order": 100,
+    "category": "待分类",
+    "accent": "jade",
+    "glyph": "新",
+    "opening": "【待填写：律师平常会怎么说这项工作】",
+    "tagline": "【待填写：一句白话，说明这项工作替律师解决什么】",
+    "summary": "【待填写：说明什么时候使用、会得到什么】",
+    "best_for": "【待填写：最适合在什么场景使用】",
+    "outputs": [
+        {
+            "title": "【待填写：交付物名称】",
+            "detail": "【待填写：格式或要点】",
+        }
+    ],
+    "phrases": ["【待填写：律师可以怎么说】"],
+    "steps": [
+        {
+            "title": "【待填写：第一步】",
+            "detail": "【待填写：这一步做什么】",
+        }
+    ],
+    "cautions": ["【待填写：适用范围、禁止事项或必须由律师确认的边界】"],
+    "privacy": "客户信息只保存在本机案件目录或获授权的私密业务库；除完成隐私处理的模板外，不上公开仓库。",
+    "prompt": "【待填写：可直接复制给 AI 的完整说法】",
+}
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="新建 skill 骨架")
@@ -83,7 +114,6 @@ def main() -> int:
     skill_md = target / "SKILL.md"
     skill_md.write_text(SKILL_TEMPLATE.format(slug=args.slug, title=args.title), encoding="utf-8")
 
-    import json
     (target / "templates" / "case.template.json").write_text(
         json.dumps(CASE_TEMPLATE, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
@@ -92,9 +122,24 @@ def main() -> int:
         "- [ ] 引用的法律依据核对\n- [ ] 客户案件仅保存在 cases/ 本机目录或获授权的私密业务库；入库模板已完成隐私处理\n- [ ] 已提示律师复核\n",
         encoding="utf-8",
     )
+    (target / "catalog.json").write_text(
+        json.dumps(CATALOG_TEMPLATE, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
 
     print(f"已创建 skill：{target}")
-    print("下一步：补全 SKILL.md 和 references，运行 python tools/setup.py 同步链接。")
+    try:
+        page = build_page(ROOT)
+        print(
+            f"已同步《技能手册》：现在共 {page.skill_count} 个工作流 "
+            f"（快照 {page.snapshot}）。"
+        )
+    except CatalogError as exc:
+        print(f"! skill 已创建，但《技能手册》未能同步：{exc}", file=sys.stderr)
+        return 1
+    print(
+        "下一步：补全 SKILL.md、catalog.json 和 references，"
+        "再运行 python tools/setup.py 与 python tools/lint.py。"
+    )
     return 0
 
 

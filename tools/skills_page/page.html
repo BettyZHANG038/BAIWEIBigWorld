@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="BAIWEIBigWorld 技能手册：给律师看的可视化工作流目录。不用记英文名，不用翻文件夹。">
+  <title>技能手册 · BAIWEIBigWorld</title>
+  <style>
+%%CSS%%
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+
+  <header class="hero" id="top">
+    <nav class="nav wrap" aria-label="主导航">
+      <a class="brand" href="#top" aria-label="BAIWEIBigWorld 技能手册，回到页首">
+        <span class="brand-mark" aria-hidden="true">衡</span>
+        <span class="brand-copy">
+          <strong>BAIWEIBigWorld</strong>
+          <small>张律的法律工作台</small>
+        </span>
+      </a>
+      <div class="nav-links">
+        <a href="#start">怎么开始</a>
+        <a href="#workflows">工作流</a>
+        <a href="#privacy">隐私与边界</a>
+      </div>
+    </nav>
+
+    <div class="hero-grid wrap">
+      <div class="hero-copy">
+        <p class="eyebrow"><span aria-hidden="true"></span>PRIVATE LEGAL WORKBENCH · 私人工作台</p>
+        <h1>把时间留给<span class="gold">判断</span>，<br>其余交给工作流。</h1>
+        <p class="hero-lead">不用记英文名，也不用翻文件夹。像平常一样说出你要办的事——已经磨合好的做法、模板和检查，会在后台接住它。</p>
+        <div class="hero-actions">
+          <a class="button-primary" href="#workflows">
+            看看能帮我做什么
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="text-link" href="#start">三步开始 <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+
+      <aside class="hero-directory" aria-label="工作流目录">
+        <div class="directory-card">
+          <div class="directory-head">
+            <div>
+              <span class="micro-label">YOUR WORKBENCH</span>
+              <h2>今天，要办哪件事？</h2>
+            </div>
+            <span class="directory-count" aria-label="共 %%SKILL_COUNT%% 项">%%SKILL_COUNT_PAD%%</span>
+          </div>
+          <div class="directory-list">
+%%HERO_ROWS%%
+          </div>
+          <div class="directory-foot">
+            <span class="ready-dot" aria-hidden="true"></span>
+            <span>工作流已就绪</span>
+            <span class="directory-rule" aria-hidden="true"></span>
+            <span>向下看全部</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="start" id="start" aria-labelledby="start-title">
+      <div class="wrap">
+        <div class="section-head split">
+          <div>
+            <p class="section-kicker"><span>01</span>从一句话开始</p>
+            <h2 id="start-title">不会说英文名，<br>就用平常的话。</h2>
+          </div>
+          <p class="section-lead">你只要说清「要办什么」。至于叫什么、怎么做，AI 会自己找到对应的工作流。可以这样说：</p>
+        </div>
+
+        <div class="prompt-grid">
+%%PROMPT_CARDS%%
+        </div>
+
+        <p class="section-note">
+          <span class="note-mark" aria-hidden="true">记</span>
+          先把基本事实和真实目标说清楚。事实越完整，结果越可靠；最终判断仍由律师作出。
+        </p>
+      </div>
+    </section>
+
+    <section class="workflows" id="workflows" aria-labelledby="workflows-title">
+      <div class="wrap">
+        <div class="section-head split">
+          <div>
+            <p class="section-kicker"><span>02</span>工作流</p>
+            <h2 id="workflows-title">每一类事，<br>都有一条成熟的路。</h2>
+          </div>
+          <p class="section-lead">每个工作流都把做法、模板和检查收在一起。点开一张卡片，看看它替你做哪一段，以及哪里需要你把关。</p>
+        </div>
+
+        <div class="catalog-tools">
+          <label class="search-field" for="skillSearch">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <span class="sr-only">搜索工作流</span>
+            <input id="skillSearch" type="search" placeholder="找一项工作：起诉状、诊断、存版本…" autocomplete="off">
+            <kbd aria-hidden="true">/</kbd>
+          </label>
+          <div class="filter-bar">
+            <span class="filter-label">按用途浏览</span>
+            <div class="filter-buttons" role="group" aria-label="按用途筛选工作流">
+%%FILTER_BUTTONS%%
+            </div>
+          </div>
+        </div>
+
+        <div class="result-line">
+          <p id="resultCount" role="status" aria-live="polite">共 %%SKILL_COUNT%% 个工作流</p>
+          <p class="result-hint">点开卡片，查看示例、步骤与边界</p>
+        </div>
+
+        <div class="skills-grid" id="skillsGrid">
+%%SKILL_CARDS%%
+        </div>
+
+        <div class="empty-state" id="emptyState" hidden>
+          <span class="empty-mark" aria-hidden="true">寻</span>
+          <h3>没有找到这项工作</h3>
+          <p>换个说法试试，例如「起诉状」「诊断」「存档」。</p>
+          <button type="button" class="empty-reset" id="resetFilters">查看全部工作流</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="principles" id="privacy" aria-labelledby="principles-title">
+      <div class="wrap">
+        <div class="principles-head">
+          <div>
+            <p class="section-kicker light"><span>03</span>信任来自边界</p>
+            <h2 id="principles-title">可以放心说案情，<br>因为边界写在前面。</h2>
+          </div>
+          <p>AI 帮你整理、起草和检查，但不替你作最终决定。每一份产出，都应当经律师审阅后再使用。</p>
+        </div>
+
+        <div class="principles-grid">
+          <article class="principle">
+            <span class="principle-no">01</span>
+            <h3>事实留在本地</h3>
+            <p>客户信息只保存在本机案件目录，或你明确授权的私密业务库中。除完成隐私处理的模板外，不上公开仓库。</p>
+          </article>
+          <article class="principle">
+            <span class="principle-no">02</span>
+            <h3>存档先过隐私</h3>
+            <p>保存版本时，自动排除客户资料、本机配置和非模板办公文件；自检或隐私检查不通过，就不会提交。</p>
+          </article>
+          <article class="principle">
+            <span class="principle-no">03</span>
+            <h3>判断留给律师</h3>
+            <p>AI 生成的是可修改的初稿。事实核对、策略取舍、文书定稿和对外展示，仍由律师审阅并决定。</p>
+          </article>
+        </div>
+
+        <div class="principles-foot">
+          <span class="foot-rule" aria-hidden="true"></span>
+          <p>你负责事实与判断，工作流负责整理、生成与检查。</p>
+          <span class="foot-seal" aria-hidden="true">慎</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-main">
+      <a class="brand footer-brand" href="#top" aria-label="回到页首">
+        <span class="brand-mark" aria-hidden="true">衡</span>
+        <span class="brand-copy">
+          <strong>BAIWEIBigWorld</strong>
+          <small>技能手册 · Legal Workbench</small>
+        </span>
+      </a>
+      <div class="footer-meta">
+        <span>由各工作流自动汇编</span>
+        <span class="footer-dot" aria-hidden="true"></span>
+        <span>快照 <code>%%SNAPSHOT%%</code></span>
+      </div>
+    </div>
+    <div class="wrap footer-base">
+      <p>本页是使用说明，不替代律师判断。AI 辅助生成的内容须经律师审阅后使用。</p>
+      <a href="#top">回到卷首 <span aria-hidden="true">↑</span></a>
+    </div>
+  </footer>
+
+%%DIALOGS%%
+
+  <script>
+%%JS%%
+  </script>
+</body>
+</html>

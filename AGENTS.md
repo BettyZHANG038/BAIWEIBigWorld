@@ -41,10 +41,12 @@
 ├── skills/
 │   └── <slug>/               # 一类事 = 一个文件夹 = 一个 skill
 │       ├── SKILL.md          # 该类工作的唯一流程真源（必需）
+│       ├── catalog.json      # 给律师看的白话介绍（公开，随 skill 同步）
 │       ├── templates/        # 该类工作的唯一模板目录（必需）
 │       ├── references/       # 法条、检查清单、写作框架（按需读）
 │       ├── scripts/          # 本 skill 可重复执行的脚本（可选）
 │       └── cases/            # 客户案件本机工作副本（gitignored）
+├── 技能手册.html             # 给律师看的可视化技能目录（自动生成，不手改）
 ├── config/
 │   ├── profile.example.json  # 可提交的空白律师配置
 │   └── profile.json          # 本机实际配置（gitignored）
@@ -113,13 +115,14 @@ description: 一类工作的触发条件；写清“什么时候用、什么时�
 
 双击后看到“配置完成”即可关闭窗口；若失败，把窗口截图发给 AI，让 AI 处理——**不要让律师自己排查 Python/Git**。
 
-`setup.py` 只依赖 Python 3 标准库，会做五件事：
+`setup.py` 只依赖 Python 3 标准库，会做六件事：
 
 1. 为各工具入口建立/刷新**按 skill 的独立链接**（仓库内 + 用户级；不会覆盖别的 skill 或真实目录）。
 2. 创建各 skill 的 `cases/` 目录（已被 Git 忽略）。
 3. 若 `config/profile.json` 不存在，从 `config/profile.example.json` 复制一份空白配置，提醒你填写一次。
 4. 检查 `python-docx`；缺失时自动安装到 `tools/_vendor`（已忽略，不改系统 Python）。可用 `--skip-deps` 关闭。
-5. 尝试启用 `.githooks/pre-commit` 隐私钩子（Git 不可用时只警告，不阻断）。
+5. 将各 skill 的白话介绍汇编为根目录 `技能手册.html`，让律师可离线直接打开。
+6. 尝试启用 `.githooks/pre-commit` 隐私钩子（Git 不可用时只警告，不阻断）。
 
 检查是否配好：
 
@@ -199,7 +202,9 @@ python tools/new_skill.py <slug> "<中文名>"
 3. 法条、检查清单、写作框架放 `references/`；按需引用，不要塞进 SKILL.md 让上下文爆炸。
 4. 若需要生成脚本：放 `scripts/`；通用逻辑放 `tools/`，不要复制三份。
 5. 新增 `templates/case.template.json` 或类似输入骨架 + `references/field-guide.md`。
-6. 重新运行 `python tools/setup.py` 同步链接，`python tools/lint.py` 自检。
+6. 写 `skills/<slug>/catalog.json`（`new_skill.py` 已自动建骨架）：给律师看的白话介绍，说明什么时候用、可以怎么说、会得到什么、步骤、使用边界和隐私。它是公开的展示源，不替代 `SKILL.md`，不得写客户事实或真实个人信息。
+7. 同步阅览入口：`python tools/setup.py` 会建立链接并重生成根目录 `技能手册.html`；也可单独运行 `python tools/build_skills_page.py`。**新增 skill，或修改任何 skill 的 `SKILL.md`、`catalog.json`、模板、脚本、references 后，都要重跑**；`new_skill.py` 创建骨架后已自动刷新一次。不要手改生成的 HTML。
+8. 运行 `python tools/lint.py` 自检。它会检查 `catalog.json` 是否仍含「待填写」、`技能手册.html` 是否与各 skill 的公共文件同步；未同步时会要求重跑构建。
 
 命名：文件夹与 frontmatter `name` 用 `lowercase-with-hyphens`；中文名放 `metadata.title`。不要用中文做目录名（部分工具的 skill name 只接受 ASCII）。
 
@@ -225,7 +230,10 @@ python tools/new_skill.py <slug> "<中文名>"
 | slug | 用途 |
 |---|---|
 | `divorce-litigation` | 大陆离婚诉讼（女方为原告）：要素式起诉状、代理词、证据清单。 |
+| `diagnosis-delivery` | 诊断交付：从伙伴云及本地材料生成《案情分析与服务方案》与《婚姻诊断书》PPT；仅重写指定分析板块，其余保留模板。 |
 | `git-commit` | 安全本地 Git 提交：自动排除客户资料、运行自检/隐私钩子、生成中文提交说明，不自动 push。 |
+
+给律师看的统一入口是根目录的 [技能手册](技能手册.html)（可离线双击打开），由各 skill 的 `catalog.json` 自动汇编。新增或修改 skill 后按第 6 节同步，不要只更新 README 的索引表。
 
 ---
 
@@ -233,6 +241,7 @@ python tools/new_skill.py <slug> "<中文名>"
 
 - [ ] 我读的是 `AGENTS.md` 与目标 `SKILL.md`，不是凭记忆写。
 - [ ] 客户信息只写到 `skills/<slug>/cases/<case-id>/` 或用户授权的私密业务库；非模板入库文件没有客户事实，没有 `git add -f`。
+- [ ] 新增或修改 skill 后已更新 `catalog.json`、重生成 `技能手册.html`，且 `tools/lint.py` 通过。
 - [ ] 新建或更新的模板已去除姓名、身份证号、地址、电话、出生日期及文档元数据中的个人信息，其余案情是否获准保留已核对。
 - [ ] 生成命令/字段来自 skill 文档，输出在 `output/`。
 - [ ] 无残留占位符、无编造事实、无过期法条。

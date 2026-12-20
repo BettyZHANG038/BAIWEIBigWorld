@@ -4,11 +4,13 @@
 
 一句话：**一个文件夹 = 一类法律工作 = 一个 skill**；`SKILL.md` 是流程，`templates/` 是模板；客户案情保存在该文件夹下被 `.gitignore` 保护的 `cases/` 或你控制的私密业务库中。**除按规则完成隐私处理的模板外，客户信息不上库。**
 
+> **给律师的可视化入口：** 直接打开仓库根目录的 [《技能手册》](技能手册.html)。不用记英文名、不用翻目录，可以搜索、按用途浏览，点开每张卡片还能看到示例说法、步骤与使用边界。它是可离线打开的单文件网页。
+
 ## 给律师：只需要记住三件事
 
 1. **拿到新电脑**：双击仓库根目录的 `setup.command`（Mac）或 `setup.cmd`（Windows），看到“配置完成”就关掉窗口。
 2. **开始干活**：打开你的 AI 工具（DSH / Claude Code / Codex / Gemini CLI / Cursor），直接说你要办的事，例如
-   > 用 `divorce-litigation` skill，把这份离婚案件的要素起诉状和代理词做出来：……（发当事人信息）
+   > 把这个离婚案件的要素起诉状、代理词和证据清单做出来：……（发当事人信息）
 3. **想保存版本**：对 AI 说
    > 提交一下。
 
@@ -26,13 +28,14 @@
 - **Windows**：双击 `setup.cmd`
 - 命令行等价：`./setup.sh`（macOS/Linux）、`python tools/setup.py`
 
-`tools/setup.py` 做五件事（脚本本身只用 Python 标准库）：
+`tools/setup.py` 做六件事（脚本本身只用 Python 标准库）：
 
 1. 在每个 AI 工具目录里为每个 skill 建**独立链接**（`.agents/skills/<slug>`、`.claude/skills/<slug>`、`.gemini/skills/<slug>`、`.cursor/skills/<slug>`，以及 `~/.agents`、`~/.claude`、`~/.gemini`、`~/.dsh`、`~/.cursor` 对应用户目录）——不是复制，也不会覆盖别的 skill；
 2. 创建各 skill 的本地 `cases/` 目录；
 3. 从 `config/profile.example.json` 生成 `config/profile.json`（本机、已忽略），首次请填律师姓名、律所、电话、地址；
 4. 检查 `python-docx`，缺失时安装到本地 `tools/_vendor/`（已忽略，不污染系统 Python）；
-5. 启用 `.githooks/pre-commit` 隐私钩子。
+5. 把各 skill 的白话介绍汇编成根目录的 `技能手册.html`；
+6. 启用 `.githooks/pre-commit` 隐私钩子。
 
 检查是否配好：
 
@@ -48,6 +51,7 @@ AGENTS.md                 唯一全局规则（AI 必须先读）
 CLAUDE.md / GEMINI.md / .agents.md 等   只指向 AGENTS.md 的薄适配层
 skills/<slug>/            一类法律工作
   SKILL.md                这个 skill 的唯一流程（AI 识别入口）
+  catalog.json            给律师看的白话介绍（《技能手册》的展示源）
   templates/              唯一模板（直接身份字段已隐私处理，可保留其余案情）
   references/             法条、写作框架、交付检查
   scripts/                这个 skill 的生成脚本
@@ -57,18 +61,22 @@ skills/<slug>/            一类法律工作
       source/            可选：原始材料
       output/            生成的文书
 config/profile.json       本机律师配置（gitignored）
-tools/                    setup / new_case / docx 填充 / lint / 隐私钩子 / git 工具
+技能手册.html              给律师看的可视化技能目录（自动生成，不手改）
+tools/                    setup / new_case / 技能手册 / docx 填充 / lint / 隐私钩子 / git 工具
 docs/                     架构说明、新增 skill 指南
 ```
 
 ## 已有 skill
 
+不想看表格，也可以直接打开 [《技能手册》](技能手册.html)，用平常的话搜索或按用途浏览。
+
 | skill | 用途 |
 |---|---|
 | [divorce-litigation](skills/divorce-litigation/SKILL.md) | 离婚诉讼（女方为原告）：要素式民事起诉状、代理词、证据清单；模板可保留案情，但直接身份信息已替换为占位符 |
+| [diagnosis-delivery](skills/diagnosis-delivery/SKILL.md) | 诊断交付：根据伙伴云及本地材料生成《案情分析与服务方案》DOCX与《婚姻诊断书》PPT；情绪四选一、方案固定、仅重写03/05等指定板块 |
 | [git-commit](skills/git-commit/SKILL.md) | 安全提交：自动排除客户资料、运行自检与隐私钩子、生成中文提交说明、只做本地 commit（不自动 push） |
 
-**第一个 business skill（divorce-litigation）** 的本机案件工作副本在 `skills/divorce-litigation/cases/` 下（被 Git 忽略）。模板在 `templates/`：其中 `complaint-element.docx` 已替换并参数化为新版要素式起诉状模板，身份、诉请、事实理由、诉请依据由 `case.json` 填写，“对纠纷解决方式的意愿”板块固定保留模板内容。
+**第一个 business skill（divorce-litigation）** 的本机案件工作副本在 `skills/divorce-litigation/cases/` 下（被 Git 忽略）。`templates/complaint-element.docx` 已替换为新版起诉状脱敏模板：保留除姓名、身份证号码、地址、电话、出生日期等直接身份/联系信息之外的正文作为参照；`complaint-element.generic.docx` 是同一新版格式的全参数化副本，供 `build_case.py` 从 `case.json` 生成文书使用。
 
 ## 手动运行（AI 也会调用这些命令）
 
@@ -83,6 +91,9 @@ python skills/divorce-litigation/scripts/build_case.py \
 # 安全提交（先预览，再正式提交）
 python skills/git-commit/scripts/safe_commit.py -m "更新……" --dry-run
 python skills/git-commit/scripts/safe_commit.py -m "更新……"
+
+# 技能新增或改动后，同步给律师看的《技能手册》
+python tools/build_skills_page.py
 ```
 
 ## 隐私（红线）

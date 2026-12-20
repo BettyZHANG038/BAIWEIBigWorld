@@ -3,7 +3,7 @@ name: divorce-litigation
 description: >-
   中国大陆离婚诉讼（女方为原告）文书生成：根据当事人信息，在本 skill 的本地案件目录生成
   要素式民事起诉状、代理词和证据清单。适用于“起诉离婚、要素式起诉状、离婚代理词、女方离婚诉讼、
-  离婚证据清单”等请求。新起诉状模板按新版要素式格式参数化，须用本案事实、证据和当事人确认的诉请逐项填写，不得套用其他案件内容；
+  离婚证据清单”等请求。`complaint-element.docx` 是保留示例正文的脱敏新版模板，`complaint-element.generic.docx` 是供生成器全参数化的同版模板；使用前必须按本案事实、证据和当事人确认的诉请逐项填写，不得把示例内容套给其他案件；
   不适用于协议离婚草稿、非诉谈判、男方起诉，或事实、诉请未核实的案件。
 metadata:
   title: 离婚诉讼（女方代理）
@@ -28,8 +28,9 @@ metadata:
 
 **模板与填写规则（使用前必读）**
 
-- `templates/complaint-element.docx` 已替换为脱敏后的新版要素式起诉状。身份、诉讼请求、事实与理由、诉请依据等变量已参数化，由 `case.json` 经 `build_case.py` 填充；“对纠纷解决方式的意愿”板块保留模板固定文字，不由案件字段覆盖。
-- 填写必须使用本案经核对的事实、证据及当事人明确授权。模板可先保留占位符，不得把其他案件或示例的姓名、金额、日期、诉请带入；文书中不得残留 `{{...}}`。
+- `templates/complaint-element.docx` 是用户提供的新版起诉状脱敏参照模板：所有自然人姓名、身份证号码、地址、电话、出生日期已替换为占位符，**其余案情、诉讼请求、金额、日期与版式保持新模板原文**。不要直接把它交付给其他当事人。
+- `templates/complaint-element.generic.docx` 是同一新版格式的全参数化副本，供 `build_case.py` 从 `case.json` 填充身份、诉请、事实理由、诉请依据等字段；“对纠纷解决方式的意愿”板块固定。两版如有版式改动应同步维护。
+- 填写必须使用本案经核对的事实、证据及当事人明确授权。生成文书不得残留 `{{...}}`，不得把其他案件或示例的姓名、金额、日期、诉请带入。
 - `templates/argument.docx`、`templates/evidence-list.docx` 与本版使用同一套 `case.json` 字段；生成前仍须核对诉请、事实、证据、日期、金额一致，不能把旧默认的“无子女/无财产债务”机械套上。
 - 委托人不是女方（原告不是女方）→ 停下，向用户确认，另行建 skill；协议离婚、离婚协议起草、纯谈判 → 不是本 skill。
 - 涉及家暴保护令、离婚损害赔偿、经济补偿、经济帮助等请求 → 按 `references/legal-basis.md` 评估请求基础、证据和金额，并由当事人明确授权后写入，不得因模板中有选项就照抄。
@@ -67,7 +68,7 @@ python tools/new_case.py divorce-litigation <YYYY-MM-DD-客户代号>
 - 当事人姓名等暂缺可先 `×××` 并告知；身份证号/电话属于敏感信息，只放在 `case.json`／`config/profile.json` 或用户授权的私密业务库。
 - 律师身份从本机 `config/profile.json` 自动读取；若缺失，运行 `./setup.sh`（或 copy `config/profile.example.json` 为 `profile.json` 后填一次）。
 
-字段很多，但绝大多数是当事人/法院/日期 + 两段长文案（`婚姻事实`、`代理词正文`）。新版起诉状的变量字段均由 `case.json` 驱动；写长文案时：
+字段很多，但绝大多数是当事人/法院/日期 + 两段长文案（`婚姻事实`、`代理词正文`）。生成器使用的 `complaint-element.generic.docx` 已全参数化，变量由 `case.json` 驱动；写长文案时：
 
 - `婚姻事实`：用 `**一、小标题**` 分节，一行一段；事实顺序参照模板中的七层结构。
 - `代理词正文`：用 `## ` 一级标题、`### ` 二级标题、`> ` 法条引文、普通行正文；每个换行即一段。
@@ -84,7 +85,7 @@ python skills/divorce-litigation/scripts/build_case.py \
 
 - `config/profile.json`（律师身份，本机）
 - `cases/<case-id>/case.json`（本案事实）
-- `templates/complaint-element.docx` → `output/01-民事起诉状（要素式）.docx`
+- `templates/complaint-element.generic.docx`（全参数化生成模板）→ `output/01-民事起诉状（要素式）.docx`
 - `templates/argument.docx` → `output/02-代理词.docx`
 - `templates/evidence-list.docx` → `output/03-证据清单.docx`（仅在 `证据清单` 非空时生成）
 
@@ -152,5 +153,5 @@ python skills/divorce-litigation/scripts/build_case.py skills/divorce-litigation
 `case.json` + `config/profile.json` → `tools/docx_fill.py` → 模板占位符 `{{字段名}}` 替换 → `output/*.docx`。
 
 字段含义、默认选项块和轻量格式标记见 `references/field-guide.md`。
-当前 `complaint-element.docx` 已将身份、联系、诉讼请求、事实理由、诉请依据等变量字段参数化；模板中“纠纷解决方式的意愿”板块保持固定。其他模板或占位符的适用范围仍须逐案核对。
+`complaint-element.docx` 只对直接身份/联系字段使用占位符，保留新版示例正文；`complaint-element.generic.docx` 将身份、联系、诉讼请求、事实理由、诉请依据等变量全部参数化，其中“纠纷解决方式的意愿”板块保持固定。其他模板或占位符的适用范围仍须逐案核对。
 如果用户要求增加第三种文书（例如调查取证申请），在 `templates/` 加模板并在 `build_case.py` 增映射；不要另写一份重复的 skill。

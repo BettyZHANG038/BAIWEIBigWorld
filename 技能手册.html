@@ -1,0 +1,3123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="BAIWEIBigWorld 技能手册：给律师看的可视化工作流目录。不用记英文名，不用翻文件夹。">
+  <title>技能手册 · BAIWEIBigWorld</title>
+  <style>
+:root {
+  --ink: #17271f;
+  --ink-soft: #38483f;
+  --muted: #6d766d;
+  --line: rgba(23, 39, 31, 0.13);
+  --line-strong: rgba(23, 39, 31, 0.22);
+  --paper: #f5f0e6;
+  --paper-soft: #fcf9f2;
+  --paper-deep: #ebe3d5;
+  --cream: #f6f0e1;
+  --pine: #0e2d25;
+  --pine-deep: #09231d;
+  --pine-soft: #184337;
+  --gold: #c9a66a;
+  --gold-light: #dfbd84;
+  --serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", Georgia, serif;
+  --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  --shadow-soft: 0 14px 38px rgba(22, 37, 29, 0.08);
+  --shadow-deep: 0 30px 70px rgba(3, 18, 14, 0.34);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body:has(.skill-dialog[open]) {
+  overflow: hidden;
+}
+
+::selection {
+  background: #c9a66a;
+  color: #11261f;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid #bc8754;
+  outline-offset: 3px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 12px;
+  left: 12px;
+  padding: 10px 16px;
+  background: var(--cream);
+  color: var(--ink);
+  text-decoration: none;
+  transform: translateY(-180%);
+  transition: transform 0.18s ease;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.wrap {
+  width: min(100%, 1180px);
+  margin: 0 auto;
+  padding: 0 clamp(20px, 4vw, 40px);
+}
+
+[data-accent="clay"] {
+  --accent: #b2533c;
+  --accent-deep: #8f3e2d;
+  --accent-soft: #f2dfd5;
+  --accent-line: rgba(178, 83, 60, 0.38);
+}
+
+[data-accent="gold"] {
+  --accent: #a17737;
+  --accent-deep: #7c5a24;
+  --accent-soft: #f3e8d1;
+  --accent-line: rgba(161, 119, 55, 0.42);
+}
+
+[data-accent="jade"] {
+  --accent: #3d7564;
+  --accent-deep: #2c5d4e;
+  --accent-soft: #dfece6;
+  --accent-line: rgba(61, 117, 100, 0.4);
+}
+
+#start,
+#workflows,
+#privacy,
+.skill-card {
+  scroll-margin-top: 24px;
+}
+
+/* ── 卷首 ───────────────────────────────────────────── */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--cream);
+  background:
+    radial-gradient(circle at 88% 8%, rgba(201, 166, 106, 0.19), transparent 31%),
+    radial-gradient(circle at 3% 92%, rgba(80, 135, 117, 0.18), transparent 32%),
+    linear-gradient(137deg, #0a241e 0%, #123a2f 55%, #0e2e26 100%);
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -220px;
+  right: -160px;
+  width: 720px;
+  height: 720px;
+  border: 1px solid rgba(220, 187, 130, 0.15);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 90px rgba(223, 189, 132, 0.025),
+    0 0 0 180px rgba(223, 189, 132, 0.02);
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: 0.2;
+  background-image: repeating-linear-gradient(
+    115deg,
+    transparent 0,
+    transparent 76px,
+    rgba(238, 224, 196, 0.05) 77px,
+    transparent 78px
+  );
+  pointer-events: none;
+}
+
+.nav {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 92px;
+  border-bottom: 1px solid rgba(242, 230, 205, 0.14);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 13px;
+  color: var(--cream);
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 3px;
+  background: #a94c37;
+  color: #f7ead7;
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 243, 221, 0.42),
+    inset 0 0 0 3px rgba(100, 36, 23, 0.3);
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.35;
+}
+
+.brand-copy strong {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.115em;
+}
+
+.brand-copy small {
+  color: rgba(242, 234, 214, 0.56);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 3vw, 36px);
+}
+
+.nav-links a {
+  position: relative;
+  padding: 8px 0;
+  color: rgba(245, 238, 220, 0.72);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.nav-links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 1px;
+  background: var(--gold-light);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s ease;
+}
+
+.nav-links a:hover {
+  color: var(--cream);
+}
+
+.nav-links a:hover::after {
+  transform: scaleX(1);
+}
+
+.hero-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(360px, 0.78fr);
+  align-items: center;
+  gap: clamp(48px, 6.5vw, 96px);
+  padding-top: 76px;
+  padding-bottom: 98px;
+}
+
+.hero-copy {
+  min-width: 0;
+  animation: hero-rise 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 26px;
+  color: rgba(228, 201, 155, 0.8);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+}
+
+.eyebrow span {
+  display: inline-block;
+  width: 30px;
+  height: 1px;
+  background: var(--gold);
+}
+
+.hero h1 {
+  margin: 0;
+  color: #fbf5e8;
+  font-family: var(--serif);
+  font-size: clamp(2.75rem, 4.65vw, 4.25rem);
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: 0.005em;
+  text-wrap: balance;
+  text-shadow: 0 2px 32px rgba(1, 15, 11, 0.24);
+}
+
+.hero h1 .gold {
+  color: var(--gold-light);
+}
+
+.hero-lead {
+  max-width: 35em;
+  margin: 28px 0 36px;
+  color: rgba(241, 235, 218, 0.75);
+  font-size: clamp(0.98rem, 1.2vw, 1.08rem);
+  line-height: 1.95;
+  letter-spacing: 0.02em;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 15px 28px;
+}
+
+.button-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 52px;
+  padding: 12px 20px 12px 24px;
+  border: 1px solid #f2ead8;
+  border-radius: 2px;
+  background: var(--cream);
+  color: var(--pine-deep);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-decoration: none;
+  transition: transform 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.button-primary svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+  transition: transform 0.22s ease;
+}
+
+.button-primary:hover {
+  background: #fffaf0;
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(0, 8, 6, 0.25);
+}
+
+.button-primary:hover svg {
+  transform: translateX(4px);
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0 5px;
+  border-bottom: 1px solid rgba(240, 229, 206, 0.3);
+  color: rgba(246, 238, 219, 0.82);
+  font-size: 12.5px;
+  letter-spacing: 0.07em;
+  text-decoration: none;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.text-link span {
+  color: var(--gold-light);
+  transition: transform 0.2s ease;
+}
+
+.text-link:hover {
+  color: #fff9eb;
+  border-color: var(--gold-light);
+}
+
+.text-link:hover span {
+  transform: translateY(3px);
+}
+
+.hero-directory {
+  position: relative;
+  justify-self: end;
+  width: 100%;
+  min-width: 0;
+  max-width: 430px;
+  animation: hero-rise 0.8s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.hero-directory::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 16px -16px -16px 16px;
+  border: 1px solid rgba(223, 189, 132, 0.33);
+  pointer-events: none;
+}
+
+.directory-card {
+  position: relative;
+  padding: 30px 30px 22px;
+  border-top: 2px solid rgba(200, 169, 112, 0.72);
+  background:
+    linear-gradient(160deg, rgba(255, 253, 247, 0.98) 0%, rgba(242, 234, 219, 0.98) 100%);
+  box-shadow: var(--shadow-deep);
+  color: var(--ink);
+}
+
+.directory-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.micro-label {
+  display: block;
+  margin-bottom: 9px;
+  color: #807963;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.19em;
+}
+
+.directory-head h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+}
+
+.directory-count {
+  flex: none;
+  color: #9d8660;
+  font-family: var(--serif);
+  font-size: 35px;
+  line-height: 1;
+}
+
+.directory-list {
+  margin-top: 20px;
+}
+
+.directory-row {
+  display: grid;
+  grid-template-columns: 31px minmax(0, 1fr) 29px;
+  align-items: center;
+  gap: 11px;
+  padding: 17px 3px 16px;
+  border-top: 1px solid rgba(23, 39, 31, 0.12);
+  text-decoration: none;
+}
+
+.directory-row:last-child {
+  border-bottom: 1px solid rgba(23, 39, 31, 0.12);
+}
+
+.row-no {
+  align-self: start;
+  padding-top: 6px;
+  color: var(--accent-deep);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.row-category {
+  color: #787f76;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+.row-title {
+  font-family: var(--serif);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.35;
+  transition: color 0.2s ease;
+}
+
+.row-arrow {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border: 1px solid rgba(23, 39, 31, 0.2);
+  border-radius: 50%;
+  color: #647269;
+  font-family: Georgia, serif;
+  font-size: 14px;
+  transition: transform 0.22s ease, color 0.22s ease, background-color 0.22s ease, border-color 0.22s ease;
+}
+
+.directory-row:hover .row-title {
+  color: var(--accent-deep);
+}
+
+.directory-row:hover .row-arrow {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff9ed;
+  transform: translate(2px, -2px);
+}
+
+.directory-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 17px;
+  color: #737a6d;
+  font-size: 10px;
+  letter-spacing: 0.07em;
+}
+
+.ready-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: #477b61;
+  box-shadow: 0 0 0 3px rgba(71, 123, 97, 0.13);
+}
+
+.directory-rule {
+  flex: 1;
+  height: 1px;
+  margin: 0 3px;
+  background: rgba(23, 39, 31, 0.13);
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── 通用章节标题 ───────────────────────────────────── */
+
+.section-kicker {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0 0 20px;
+  color: var(--accent-deep, #9b4e3b);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.section-kicker > span {
+  padding-right: 11px;
+  border-right: 1px solid currentColor;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  opacity: 0.8;
+}
+
+.section-kicker.light {
+  color: var(--gold-light);
+}
+
+.section-head h2,
+.principles-head h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(2.25rem, 4vw, 3.45rem);
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: 0.005em;
+  text-wrap: balance;
+}
+
+.section-head.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(280px, 0.76fr);
+  align-items: end;
+  gap: clamp(32px, 6vw, 80px);
+}
+
+.section-lead {
+  max-width: 34em;
+  margin: 0 0 5px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.95;
+}
+
+/* ── 01 从一句话开始 ───────────────────────────────── */
+
+.start {
+  padding: clamp(86px, 9vw, 132px) 0 clamp(78px, 8vw, 108px);
+  background:
+    radial-gradient(circle at 95% 12%, rgba(196, 158, 104, 0.11), transparent 24%),
+    var(--paper);
+}
+
+.prompt-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 52px;
+}
+
+.prompt-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 292px;
+  padding: 28px 29px 23px;
+  overflow: hidden;
+  border: 1px solid rgba(23, 39, 31, 0.12);
+  border-top: 2px solid var(--accent);
+  border-radius: 1px;
+  background: rgba(255, 253, 247, 0.84);
+  box-shadow: 0 4px 14px rgba(21, 36, 27, 0.025);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.prompt-card::before {
+  content: "“";
+  position: absolute;
+  top: -23px;
+  right: 17px;
+  color: var(--accent);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 148px;
+  line-height: 1;
+  opacity: 0.075;
+  pointer-events: none;
+}
+
+.prompt-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  color: var(--accent-deep);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.prompt-number {
+  color: #9a927f;
+  font-family: Georgia, serif;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.prompt-quote {
+  position: relative;
+  z-index: 1;
+  margin: 25px 0 auto;
+  font-family: var(--serif);
+  font-size: clamp(1.34rem, 1.75vw, 1.65rem);
+  font-weight: 600;
+  line-height: 1.68;
+  letter-spacing: 0.005em;
+}
+
+.prompt-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin-top: 27px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: #80877d;
+  font-size: 11.5px;
+}
+
+.prompt-foot strong {
+  color: var(--ink-soft);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.prompt-arrow {
+  color: var(--accent);
+  font-family: Georgia, serif;
+  font-size: 19px;
+  line-height: 1;
+  transition: transform 0.22s ease;
+}
+
+.prompt-card:hover {
+  border-color: rgba(23, 39, 31, 0.2);
+  border-top-color: var(--accent-deep);
+  background: #fffdf8;
+  box-shadow: var(--shadow-soft);
+  transform: translateY(-5px);
+}
+
+.prompt-card:hover .prompt-arrow {
+  transform: translateX(5px);
+}
+
+.prompt-card:active {
+  transform: translateY(-2px);
+}
+
+.section-note {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 33px 0 0;
+  padding-top: 21px;
+  border-top: 1px solid var(--line);
+  color: #7a8278;
+  font-size: 12.5px;
+  line-height: 1.85;
+}
+
+.note-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 1px solid rgba(178, 83, 60, 0.35);
+  border-radius: 50%;
+  color: #a24e3b;
+  font-family: var(--serif);
+  font-size: 12px;
+}
+
+/* ── 02 工作流目录 ──────────────────────────────────── */
+
+.workflows {
+  padding: clamp(86px, 9vw, 126px) 0 clamp(92px, 9vw, 128px);
+  border-top: 1px solid rgba(23, 39, 31, 0.08);
+  border-bottom: 1px solid rgba(23, 39, 31, 0.1);
+  background-color: #ede6d8;
+  background-image: radial-gradient(rgba(30, 52, 41, 0.06) 0.7px, transparent 0.8px);
+  background-size: 19px 19px;
+}
+
+.catalog-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 30px;
+  margin-top: 46px;
+}
+
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: min(100%, 410px);
+  height: 52px;
+  padding: 0 13px 0 16px;
+  border: 1px solid rgba(23, 39, 31, 0.18);
+  border-radius: 2px;
+  background: rgba(255, 252, 244, 0.72);
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.search-field:focus-within {
+  border-color: #365b4d;
+  background: #fffdf8;
+  box-shadow: 0 0 0 3px rgba(54, 91, 77, 0.09);
+}
+
+.search-field > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: #758176;
+  stroke-linecap: round;
+  stroke-width: 1.6;
+}
+
+.search-field input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+.search-field input::placeholder {
+  color: #858b80;
+  opacity: 1;
+}
+
+.search-field input::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+.search-field kbd {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  flex: none;
+  border: 1px solid rgba(23, 39, 31, 0.18);
+  border-radius: 3px;
+  color: #7d857b;
+  font-family: Georgia, serif;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 17px;
+}
+
+.filter-label {
+  color: #758075;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.filter-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.filter-button {
+  padding: 8px 13px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: #526158;
+  font-size: 12px;
+  cursor: pointer;
+  appearance: none;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.filter-button:hover {
+  border-color: rgba(23, 39, 31, 0.12);
+  background: rgba(255, 252, 244, 0.45);
+  color: var(--ink);
+}
+
+.filter-button[aria-pressed="true"] {
+  background: var(--pine);
+  color: #f6efdf;
+}
+
+.filter-count {
+  margin-left: 5px;
+  font-family: Georgia, serif;
+  font-size: 9.5px;
+  opacity: 0.6;
+}
+
+.result-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 26px 0 18px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid rgba(23, 39, 31, 0.13);
+  color: #7e877c;
+  font-size: 11.5px;
+}
+
+.result-line p {
+  margin: 0;
+}
+
+#resultCount {
+  color: var(--ink-soft);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.skills-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 22px;
+}
+
+.skill-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  padding: 27px 27px 23px;
+  border: 1px solid rgba(23, 39, 31, 0.11);
+  border-top: 3px solid var(--accent);
+  border-radius: 2px;
+  background: rgba(255, 253, 247, 0.94);
+  box-shadow: 0 5px 20px rgba(22, 37, 29, 0.035);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.skill-card:hover {
+  border-color: rgba(23, 39, 31, 0.19);
+  border-top-color: var(--accent-deep);
+  box-shadow: var(--shadow-soft);
+  transform: translateY(-5px);
+}
+
+.skill-watermark {
+  position: absolute;
+  top: -9px;
+  right: 13px;
+  color: var(--accent);
+  font-family: var(--serif);
+  font-size: 170px;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.06;
+  pointer-events: none;
+  user-select: none;
+}
+
+.skill-topline {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.skill-ident {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.skill-no {
+  color: #979081;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.skill-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent-deep);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.skill-category::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.skill-seal {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: 1px solid var(--accent-line);
+  border-radius: 2px;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 3px rgba(255, 253, 247, 0.4);
+  color: var(--accent-deep);
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.skill-title {
+  position: relative;
+  z-index: 1;
+  margin: 18px 0 0;
+  font-family: var(--serif);
+  font-size: clamp(1.65rem, 2vw, 2rem);
+  font-weight: 700;
+  line-height: 1.38;
+  letter-spacing: 0.003em;
+}
+
+.skill-tagline {
+  position: relative;
+  z-index: 1;
+  margin: 8px 0 0;
+  color: var(--accent-deep);
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.skill-summary {
+  margin: 15px 0 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.9;
+}
+
+.skill-outcomes {
+  margin-top: 21px;
+  padding-top: 18px;
+  border-top: 1px dashed rgba(23, 39, 31, 0.19);
+}
+
+.small-label {
+  display: block;
+  margin-bottom: 10px;
+  color: #868c7e;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.skill-outcomes ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skill-outcomes li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.skill-outcomes li::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  flex: none;
+  margin-top: 8px;
+  background: var(--accent);
+  transform: rotate(45deg);
+}
+
+.skill-phrase {
+  margin-top: 20px;
+  padding: 12px 14px 13px;
+  border-left: 2px solid var(--accent);
+  background: var(--accent-soft);
+}
+
+.skill-phrase .small-label {
+  margin-bottom: 4px;
+  color: var(--accent-deep);
+  opacity: 0.82;
+}
+
+.skill-phrase p {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.65;
+}
+
+.skill-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-top: auto;
+  padding-top: 22px;
+}
+
+.skill-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--ink-soft);
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  appearance: none;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.skill-open .arrow {
+  font-family: Georgia, serif;
+  font-size: 16px;
+  font-weight: 400;
+  transition: transform 0.22s ease;
+}
+
+.skill-open:hover {
+  color: var(--accent-deep);
+  border-color: var(--accent-deep);
+}
+
+.skill-open:hover .arrow {
+  transform: translate(2px, -2px);
+}
+
+.skill-version {
+  color: #8e9387;
+  font-family: Georgia, serif;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.empty-state {
+  padding: 64px 24px;
+  border: 1px dashed rgba(23, 39, 31, 0.25);
+  background: rgba(255, 253, 247, 0.45);
+  text-align: center;
+}
+
+.empty-mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 18px;
+  border: 1px solid rgba(178, 83, 60, 0.32);
+  border-radius: 50%;
+  color: #a34e3b;
+  font-family: var(--serif);
+  font-size: 19px;
+}
+
+.empty-state h3 {
+  margin: 0 0 6px;
+  font-family: var(--serif);
+  font-size: 25px;
+  font-weight: 600;
+}
+
+.empty-state p {
+  margin: 0 0 22px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.empty-reset {
+  padding: 10px 18px;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
+  appearance: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.empty-reset:hover {
+  background: var(--pine);
+  color: var(--cream);
+}
+
+/* ── 03 边界 ────────────────────────────────────────── */
+
+.principles {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(86px, 9vw, 126px) 0 0;
+  background:
+    radial-gradient(circle at 96% 12%, rgba(201, 166, 106, 0.14), transparent 26%),
+    linear-gradient(145deg, #0c2820 0%, #12382d 100%);
+  color: var(--cream);
+}
+
+.principles::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 70px;
+  right: -250px;
+  width: 600px;
+  height: 600px;
+  border: 1px solid rgba(214, 182, 127, 0.1);
+  border-radius: 50%;
+  box-shadow: 0 0 0 110px rgba(214, 182, 127, 0.025);
+}
+
+.principles-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(280px, 0.76fr);
+  align-items: end;
+  gap: clamp(32px, 6vw, 80px);
+  margin-bottom: 54px;
+}
+
+.principles-head h2 {
+  color: #f8f1e2;
+}
+
+.principles-head > p {
+  max-width: 35em;
+  margin: 0 0 6px;
+  color: rgba(240, 233, 214, 0.66);
+  font-size: 15px;
+  line-height: 1.95;
+}
+
+.principles-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid rgba(235, 221, 192, 0.17);
+}
+
+.principle {
+  padding: 30px 34px 38px 0;
+  border-right: 1px solid rgba(235, 221, 192, 0.14);
+}
+
+.principle:not(:first-child) {
+  padding-left: 34px;
+}
+
+.principle:last-child {
+  padding-right: 0;
+  border-right: 0;
+}
+
+.principle-no {
+  display: block;
+  margin-bottom: 23px;
+  color: var(--gold-light);
+  font-family: Georgia, serif;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.principle h3 {
+  margin: 0 0 14px;
+  color: #f7f0e1;
+  font-family: var(--serif);
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.principle p {
+  margin: 0;
+  color: rgba(238, 232, 214, 0.63);
+  font-size: 13.5px;
+  line-height: 1.95;
+}
+
+.principles-foot {
+  display: flex;
+  align-items: center;
+  gap: 23px;
+  padding: 22px 0 34px;
+}
+
+.foot-rule {
+  flex: 1;
+  height: 1px;
+  background: rgba(235, 221, 192, 0.16);
+}
+
+.principles-foot p {
+  margin: 0;
+  color: rgba(235, 219, 186, 0.67);
+  font-family: var(--serif);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.foot-seal {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  flex: none;
+  border: 1px solid rgba(223, 189, 132, 0.55);
+  border-radius: 2px;
+  color: var(--gold-light);
+  font-family: var(--serif);
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* ── 页脚 ───────────────────────────────────────────── */
+
+.site-footer {
+  padding: 29px 0 22px;
+  border-top: 1px solid rgba(235, 221, 192, 0.13);
+  background: var(--pine-deep);
+  color: rgba(240, 233, 214, 0.58);
+}
+
+.footer-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 24px;
+}
+
+.footer-brand {
+  gap: 10px;
+}
+
+.footer-brand .brand-mark {
+  width: 34px;
+  height: 34px;
+  font-size: 19px;
+}
+
+.footer-brand .brand-copy strong {
+  font-size: 12px;
+}
+
+.footer-brand .brand-copy small {
+  font-size: 9px;
+}
+
+.footer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 13px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+}
+
+.footer-meta code {
+  padding: 2px 6px;
+  border: 1px solid rgba(223, 189, 132, 0.22);
+  color: #cfae77;
+  font-family: Consolas, "SFMono-Regular", monospace;
+  font-size: 10px;
+  letter-spacing: 0.03em;
+}
+
+.footer-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(223, 189, 132, 0.5);
+}
+
+.footer-base {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding-top: 17px;
+  border-top: 1px solid rgba(235, 221, 192, 0.12);
+  font-size: 10.5px;
+  line-height: 1.8;
+  letter-spacing: 0.02em;
+}
+
+.footer-base p {
+  margin: 0;
+}
+
+.footer-base a {
+  flex: none;
+  color: rgba(240, 233, 214, 0.7);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.footer-base a span {
+  margin-left: 5px;
+  color: var(--gold-light);
+}
+
+.footer-base a:hover {
+  color: #fff8e8;
+}
+
+/* ── 工作流详情 ─────────────────────────────────────── */
+
+.skill-dialog {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100vh;
+  max-height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+}
+
+.skill-dialog[open] {
+  display: grid;
+  place-items: center;
+}
+
+.skill-dialog::backdrop {
+  background: rgba(4, 19, 15, 0.79);
+  backdrop-filter: blur(4px);
+}
+
+.detail-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(970px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: hidden;
+  border-top: 4px solid var(--accent);
+  border-radius: 2px;
+  background: var(--paper-soft);
+  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.44);
+  animation: dialog-rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.detail-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: rgba(23, 39, 31, 0.28) transparent;
+  scrollbar-width: thin;
+}
+
+.detail-close {
+  position: absolute;
+  z-index: 5;
+  top: 17px;
+  right: 18px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(23, 39, 31, 0.17);
+  border-radius: 50%;
+  background: rgba(252, 249, 242, 0.9);
+  color: var(--ink);
+  cursor: pointer;
+  appearance: none;
+  backdrop-filter: blur(4px);
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.detail-close svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.6;
+}
+
+.detail-close:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper-soft);
+}
+
+.detail-header {
+  position: relative;
+  overflow: hidden;
+  padding: 46px 56px 29px;
+  border-bottom: 1px solid var(--line);
+  background:
+    radial-gradient(circle at 100% 0, var(--accent-soft), transparent 36%),
+    linear-gradient(115deg, rgba(255, 253, 247, 0.8), rgba(245, 237, 222, 0.45));
+}
+
+.detail-watermark {
+  position: absolute;
+  right: 70px;
+  bottom: -32px;
+  color: var(--accent);
+  font-family: var(--serif);
+  font-size: 180px;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.075;
+  pointer-events: none;
+  user-select: none;
+}
+
+.detail-topline {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 11px;
+  margin: 0 70px 17px 0;
+}
+
+.detail-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent-deep);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.detail-category::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.detail-code {
+  padding: 2px 7px;
+  border: 1px solid rgba(23, 39, 31, 0.15);
+  color: #737d73;
+  font-family: Consolas, "SFMono-Regular", monospace;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+
+.detail-header h2 {
+  position: relative;
+  z-index: 1;
+  margin: 0 0 11px;
+  font-family: var(--serif);
+  font-size: clamp(2rem, 3.7vw, 2.9rem);
+  font-weight: 700;
+  line-height: 1.32;
+  letter-spacing: 0.005em;
+}
+
+.detail-tagline {
+  position: relative;
+  z-index: 1;
+  margin: 0 0 13px;
+  color: var(--accent-deep);
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.detail-summary {
+  position: relative;
+  z-index: 1;
+  max-width: 44em;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 14.5px;
+  line-height: 1.9;
+}
+
+.detail-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(235px, 0.8fr);
+  align-items: start;
+  gap: 42px;
+  padding: 32px 56px 43px;
+}
+
+.use-when {
+  margin-bottom: 30px;
+  padding: 15px 18px 16px;
+  border-left: 2px solid var(--accent);
+  background: var(--accent-soft);
+}
+
+.use-when span {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--accent-deep);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.use-when p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.detail-section + .detail-section {
+  margin-top: 30px;
+}
+
+.detail-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.detail-section h3::before {
+  content: "";
+  width: 15px;
+  height: 1px;
+  flex: none;
+  background: var(--accent);
+}
+
+.section-hint {
+  margin-left: auto;
+  color: #8a9287;
+  font-family: var(--sans);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+.phrase-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phrase-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  width: 100%;
+  padding: 10px 13px 10px 14px;
+  border: 1px solid rgba(23, 39, 31, 0.14);
+  border-radius: 1px;
+  background: rgba(255, 253, 247, 0.55);
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  line-height: 1.7;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.phrase-button:hover {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.phrase-button.copied {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.copy-state {
+  flex: none;
+  color: var(--accent-deep);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  opacity: 0.78;
+}
+
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 27px minmax(0, 1fr);
+  gap: 12px;
+  padding-bottom: 20px;
+}
+
+.timeline li:last-child {
+  padding-bottom: 0;
+}
+
+.timeline li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 28px;
+  bottom: 3px;
+  left: 12px;
+  width: 1px;
+  background: rgba(23, 39, 31, 0.15);
+}
+
+.step-no {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border: 1px solid var(--accent-line);
+  border-radius: 50%;
+  background: #fffaf0;
+  color: var(--accent-deep);
+  font-family: Georgia, serif;
+  font-size: 10px;
+  line-height: 1;
+}
+
+.timeline strong {
+  display: block;
+  margin: 1px 0 3px;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.timeline p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.85;
+}
+
+.caution-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.caution-list li {
+  position: relative;
+  padding-left: 21px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.85;
+}
+
+.caution-list li::before {
+  content: "!";
+  position: absolute;
+  top: 0.44em;
+  left: 0;
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--accent-line);
+  border-radius: 50%;
+  color: var(--accent-deep);
+  font-family: Georgia, serif;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 11px;
+  text-align: center;
+}
+
+.detail-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  min-width: 0;
+}
+
+.aside-card {
+  padding: 20px 20px 18px;
+  border: 1px solid rgba(23, 39, 31, 0.13);
+  background: rgba(255, 253, 247, 0.52);
+}
+
+.aside-label {
+  display: block;
+  margin: 0 0 15px;
+  color: #7e887e;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.outcome-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outcome-list li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 9px;
+}
+
+.outcome-no {
+  padding-top: 2px;
+  color: var(--accent-deep);
+  font-family: Georgia, serif;
+  font-size: 11px;
+}
+
+.outcome-list strong {
+  display: block;
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+.outcome-note {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.75;
+}
+
+.privacy-mini {
+  position: relative;
+  overflow: hidden;
+  padding: 21px 20px 19px;
+  background: var(--pine);
+  color: #e9e2d1;
+}
+
+.privacy-mini::after {
+  content: "";
+  position: absolute;
+  top: -35px;
+  right: -39px;
+  width: 120px;
+  height: 120px;
+  border: 1px solid rgba(223, 189, 132, 0.2);
+  border-radius: 50%;
+}
+
+.privacy-icon {
+  width: 26px;
+  height: 26px;
+  margin-bottom: 13px;
+  fill: none;
+  stroke: var(--gold-light);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.35;
+}
+
+.privacy-mini .aside-label {
+  margin-bottom: 7px;
+  color: #d7b981;
+}
+
+.privacy-mini p {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  color: rgba(243, 236, 219, 0.74);
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+.sentence-card {
+  padding: 18px 20px 16px;
+  border-top: 2px solid var(--accent);
+  background: #fffaf0;
+}
+
+.sentence-text {
+  margin: 0 0 13px;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.85;
+}
+
+.copy-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  appearance: none;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.copy-button svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.4;
+}
+
+.copy-button:hover,
+.copy-button.copied {
+  color: var(--accent-deep);
+  border-color: var(--accent-deep);
+}
+
+.source-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  color: #737d73;
+  font-size: 11px;
+  text-decoration: none;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.source-link:hover {
+  border-color: var(--accent-line);
+  color: var(--accent-deep);
+}
+
+.source-link span {
+  font-family: Georgia, serif;
+  font-size: 15px;
+}
+
+.aside-meta {
+  margin: 0;
+  color: #898f83;
+  font-size: 10px;
+  line-height: 1.85;
+  letter-spacing: 0.02em;
+}
+
+@keyframes dialog-rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ── 自适应 ─────────────────────────────────────────── */
+
+@media (max-width: 1100px) {
+  .skills-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 980px) {
+  .hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 58px;
+    padding-top: 60px;
+    padding-bottom: 86px;
+  }
+
+  .hero-copy {
+    max-width: 720px;
+  }
+
+  .hero-directory {
+    justify-self: start;
+    max-width: 520px;
+  }
+
+  .section-head.split,
+  .principles-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .section-lead,
+  .principles-head > p {
+    max-width: 42em;
+  }
+
+  .prompt-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .prompt-card {
+    min-height: 214px;
+    padding: 25px 27px 21px;
+  }
+
+  .prompt-quote {
+    margin-top: 15px;
+    font-size: clamp(1.45rem, 3.1vw, 1.85rem);
+  }
+
+  .prompt-foot {
+    margin-top: 21px;
+    padding-top: 13px;
+  }
+
+  .principles-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .principle,
+  .principle:not(:first-child),
+  .principle:last-child {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    column-gap: 10px;
+    padding: 24px 0 27px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(235, 221, 192, 0.14);
+  }
+
+  .principle:last-child {
+    border-bottom: 0;
+  }
+
+  .principle-no {
+    grid-row: 1 / span 2;
+    margin: 5px 0 0;
+  }
+
+  .principle h3 {
+    margin-bottom: 8px;
+  }
+}
+
+@media (max-width: 780px) {
+  .nav {
+    height: 78px;
+  }
+
+  .nav-links {
+    display: none;
+  }
+
+  .hero-grid {
+    padding-top: 48px;
+    padding-bottom: 72px;
+  }
+
+  .hero::before {
+    top: -180px;
+    right: -330px;
+  }
+
+  .eyebrow {
+    margin-bottom: 20px;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.45rem, 9vw, 3.45rem);
+  }
+
+  .hero-lead {
+    margin: 22px 0 29px;
+  }
+
+  .directory-card {
+    padding: 25px 22px 19px;
+  }
+
+  .directory-head h2 {
+    font-size: 24px;
+  }
+
+  .directory-row {
+    grid-template-columns: 28px minmax(0, 1fr) 28px;
+    padding: 15px 2px 14px;
+  }
+
+  .row-title {
+    font-size: 21px;
+  }
+
+  .start,
+  .workflows {
+    padding-top: 74px;
+    padding-bottom: 78px;
+  }
+
+  .section-head h2,
+  .principles-head h2 {
+    font-size: clamp(2rem, 8vw, 2.65rem);
+  }
+
+  .prompt-grid {
+    margin-top: 36px;
+  }
+
+  .prompt-card {
+    min-height: 0;
+    padding: 23px 22px 20px;
+  }
+
+  .prompt-quote {
+    margin: 12px 0 20px;
+    font-size: 1.45rem;
+  }
+
+  .prompt-foot {
+    margin-top: 0;
+  }
+
+  .section-note {
+    align-items: flex-start;
+    margin-top: 26px;
+  }
+
+  .catalog-tools {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-top: 35px;
+  }
+
+  .search-field {
+    width: 100%;
+  }
+
+  .filter-bar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .result-hint {
+    display: none;
+  }
+
+  .skills-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 17px;
+  }
+
+  .skill-card {
+    padding: 25px 23px 21px;
+  }
+
+  .skill-title {
+    font-size: 1.75rem;
+  }
+
+  .principles {
+    padding-top: 74px;
+  }
+
+  .principles-head {
+    margin-bottom: 36px;
+  }
+
+  .principles-foot {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding-bottom: 28px;
+  }
+
+  .principles-foot p {
+    order: -1;
+    flex: 1 0 100%;
+    white-space: normal;
+  }
+
+  .foot-rule {
+    margin-top: 13px;
+  }
+
+  .footer-main {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .footer-meta {
+    justify-content: flex-start;
+  }
+
+  .footer-base {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .detail-shell {
+    width: calc(100vw - 20px);
+    max-height: calc(100vh - 20px);
+  }
+
+  .detail-close {
+    top: 11px;
+    right: 11px;
+    width: 37px;
+    height: 37px;
+  }
+
+  .detail-header {
+    padding: 43px 24px 25px;
+  }
+
+  .detail-topline {
+    margin-right: 40px;
+  }
+
+  .detail-watermark {
+    right: 14px;
+    bottom: -22px;
+    font-size: 135px;
+  }
+
+  .detail-tagline {
+    font-size: 18px;
+  }
+
+  .detail-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+    padding: 27px 24px 34px;
+  }
+
+  .detail-section h3 {
+    font-size: 20px;
+  }
+
+  .detail-aside {
+    gap: 13px;
+  }
+}
+
+@media (max-width: 460px) {
+  .brand-copy small {
+    letter-spacing: 0.09em;
+  }
+
+  .hero-actions {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .hero-directory::before {
+    inset: 11px -11px -11px 11px;
+  }
+
+  .directory-foot {
+    flex-wrap: wrap;
+  }
+
+  .directory-rule {
+    display: none;
+  }
+
+  .search-field kbd {
+    display: none;
+  }
+
+  .filter-buttons {
+    gap: 2px;
+  }
+
+  .filter-button {
+    padding: 7px 9px;
+  }
+
+  .prompt-quote {
+    font-size: 1.32rem;
+  }
+
+  .skill-tagline {
+    font-size: 17px;
+  }
+
+  .detail-header h2 {
+    font-size: 1.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+
+  <header class="hero" id="top">
+    <nav class="nav wrap" aria-label="主导航">
+      <a class="brand" href="#top" aria-label="BAIWEIBigWorld 技能手册，回到页首">
+        <span class="brand-mark" aria-hidden="true">衡</span>
+        <span class="brand-copy">
+          <strong>BAIWEIBigWorld</strong>
+          <small>张律的法律工作台</small>
+        </span>
+      </a>
+      <div class="nav-links">
+        <a href="#start">怎么开始</a>
+        <a href="#workflows">工作流</a>
+        <a href="#privacy">隐私与边界</a>
+      </div>
+    </nav>
+
+    <div class="hero-grid wrap">
+      <div class="hero-copy">
+        <p class="eyebrow"><span aria-hidden="true"></span>PRIVATE LEGAL WORKBENCH · 私人工作台</p>
+        <h1>把时间留给<span class="gold">判断</span>，<br>其余交给工作流。</h1>
+        <p class="hero-lead">不用记英文名，也不用翻文件夹。像平常一样说出你要办的事——已经磨合好的做法、模板和检查，会在后台接住它。</p>
+        <div class="hero-actions">
+          <a class="button-primary" href="#workflows">
+            看看能帮我做什么
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="text-link" href="#start">三步开始 <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+
+      <aside class="hero-directory" aria-label="工作流目录">
+        <div class="directory-card">
+          <div class="directory-head">
+            <div>
+              <span class="micro-label">YOUR WORKBENCH</span>
+              <h2>今天，要办哪件事？</h2>
+            </div>
+            <span class="directory-count" aria-label="共 3 项">03</span>
+          </div>
+          <div class="directory-list">
+            <a class="directory-row" href="#skill-divorce-litigation" data-accent="clay">
+              <span class="row-no">01</span>
+              <span class="row-copy">
+                <span class="row-category">诉讼文书</span>
+                <span class="row-title">离婚诉讼（女方代理）</span>
+              </span>
+              <span class="row-arrow" aria-hidden="true">↗</span>
+            </a>
+            <a class="directory-row" href="#skill-diagnosis-delivery" data-accent="gold">
+              <span class="row-no">02</span>
+              <span class="row-copy">
+                <span class="row-category">接案与面谈</span>
+                <span class="row-title">诊断交付</span>
+              </span>
+              <span class="row-arrow" aria-hidden="true">↗</span>
+            </a>
+            <a class="directory-row" href="#skill-git-commit" data-accent="jade">
+              <span class="row-no">03</span>
+              <span class="row-copy">
+                <span class="row-category">版本存档</span>
+                <span class="row-title">安全提交（Git）</span>
+              </span>
+              <span class="row-arrow" aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <div class="directory-foot">
+            <span class="ready-dot" aria-hidden="true"></span>
+            <span>工作流已就绪</span>
+            <span class="directory-rule" aria-hidden="true"></span>
+            <span>向下看全部</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="start" id="start" aria-labelledby="start-title">
+      <div class="wrap">
+        <div class="section-head split">
+          <div>
+            <p class="section-kicker"><span>01</span>从一句话开始</p>
+            <h2 id="start-title">不会说英文名，<br>就用平常的话。</h2>
+          </div>
+          <p class="section-lead">你只要说清「要办什么」。至于叫什么、怎么做，AI 会自己找到对应的工作流。可以这样说：</p>
+        </div>
+
+        <div class="prompt-grid">
+          <button type="button" class="prompt-card" data-open="divorce-litigation" data-accent="clay" aria-haspopup="dialog">
+            <span class="prompt-topline">
+              <span>诉讼文书</span>
+              <span class="prompt-number">01</span>
+            </span>
+            <span class="prompt-quote">“这个离婚案，帮我做成一套文书。”</span>
+            <span class="prompt-foot">
+              <span>对应工作流 · <strong>离婚诉讼（女方代理）</strong></span>
+              <span class="prompt-arrow" aria-hidden="true">→</span>
+            </span>
+          </button>
+          <button type="button" class="prompt-card" data-open="diagnosis-delivery" data-accent="gold" aria-haspopup="dialog">
+            <span class="prompt-topline">
+              <span>接案与面谈</span>
+              <span class="prompt-number">02</span>
+            </span>
+            <span class="prompt-quote">“明天要见客户，先把诊断材料做出来。”</span>
+            <span class="prompt-foot">
+              <span>对应工作流 · <strong>诊断交付</strong></span>
+              <span class="prompt-arrow" aria-hidden="true">→</span>
+            </span>
+          </button>
+          <button type="button" class="prompt-card" data-open="git-commit" data-accent="jade" aria-haspopup="dialog">
+            <span class="prompt-topline">
+              <span>版本存档</span>
+              <span class="prompt-number">03</span>
+            </span>
+            <span class="prompt-quote">“这些改动挺重要，帮我存一个版本。”</span>
+            <span class="prompt-foot">
+              <span>对应工作流 · <strong>安全提交（Git）</strong></span>
+              <span class="prompt-arrow" aria-hidden="true">→</span>
+            </span>
+          </button>
+        </div>
+
+        <p class="section-note">
+          <span class="note-mark" aria-hidden="true">记</span>
+          先把基本事实和真实目标说清楚。事实越完整，结果越可靠；最终判断仍由律师作出。
+        </p>
+      </div>
+    </section>
+
+    <section class="workflows" id="workflows" aria-labelledby="workflows-title">
+      <div class="wrap">
+        <div class="section-head split">
+          <div>
+            <p class="section-kicker"><span>02</span>工作流</p>
+            <h2 id="workflows-title">每一类事，<br>都有一条成熟的路。</h2>
+          </div>
+          <p class="section-lead">每个工作流都把做法、模板和检查收在一起。点开一张卡片，看看它替你做哪一段，以及哪里需要你把关。</p>
+        </div>
+
+        <div class="catalog-tools">
+          <label class="search-field" for="skillSearch">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <span class="sr-only">搜索工作流</span>
+            <input id="skillSearch" type="search" placeholder="找一项工作：起诉状、诊断、存版本…" autocomplete="off">
+            <kbd aria-hidden="true">/</kbd>
+          </label>
+          <div class="filter-bar">
+            <span class="filter-label">按用途浏览</span>
+            <div class="filter-buttons" role="group" aria-label="按用途筛选工作流">
+              <button type="button" class="filter-button" data-filter="all" aria-pressed="true">全部<span class="filter-count">3</span></button>
+              <button type="button" class="filter-button" data-filter="诉讼文书" aria-pressed="false">诉讼文书<span class="filter-count">1</span></button>
+              <button type="button" class="filter-button" data-filter="接案与面谈" aria-pressed="false">接案与面谈<span class="filter-count">1</span></button>
+              <button type="button" class="filter-button" data-filter="版本存档" aria-pressed="false">版本存档<span class="filter-count">1</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-line">
+          <p id="resultCount" role="status" aria-live="polite">共 3 个工作流</p>
+          <p class="result-hint">点开卡片，查看示例、步骤与边界</p>
+        </div>
+
+        <div class="skills-grid" id="skillsGrid">
+          <article class="skill-card" id="skill-divorce-litigation" data-skill="divorce-litigation" data-category="诉讼文书" data-accent="clay" data-search="divorce-litigation 离婚诉讼（女方代理） 诉讼文书 这个离婚案，帮我做成一套文书。 从案件事实，到一套可提交的文书。 围绕女方作为原告的离婚诉讼，把身份、婚姻事实、诉讼请求和证据整理成彼此一致的三份文书。 女方拟向法院起诉离婚，需要准备要素式民事起诉状、代理词和证据清单时。 案件事实只写入本机案件目录；除按规定脱敏的模板外，客户信息不进入公开仓库。 用离婚诉讼的工作流，帮我把这个女方起诉离婚的案件做成要素式起诉状、代理词和证据清单。 工作流 帮我把这个离婚案写完整 做一份要素式起诉状和代理词 给女方起诉离婚整理证据清单 只适用于女方作为原告的离婚诉讼，不用于协议离婚、纯谈判或男方起诉。 不知道的事实保留为「待核实」，不猜测、不编造；关键事实未核实前不宜直接使用。 文书由 AI 辅助起草，必须经律师审阅后才能提交法院。 民事起诉状（要素式） 含 34 项要素表、事实与理由、落款 代理词 围绕本案争议焦点展开论证 证据清单 按本案证据整理；视案件需要生成 建案并存事实 把身份、婚姻历程、诉请与证据写入本案的本地案件文件。 生成三份文书 从同一套案件事实出发，让起诉状、代理词和证据清单相互对应。 检查后交付 核对姓名、日期、金额、法条与残留占位符；待核实的事实会明确列出。">
+            <span class="skill-watermark" aria-hidden="true">诉</span>
+            <div class="skill-topline">
+              <div class="skill-ident">
+                <span class="skill-no">01</span>
+                <span class="skill-category">诉讼文书</span>
+              </div>
+              <span class="skill-seal" aria-hidden="true">诉</span>
+            </div>
+            <h3 class="skill-title">离婚诉讼（女方代理）</h3>
+            <p class="skill-tagline">从案件事实，到一套可提交的文书。</p>
+            <p class="skill-summary">围绕女方作为原告的离婚诉讼，把身份、婚姻事实、诉讼请求和证据整理成彼此一致的三份文书。</p>
+            <div class="skill-outcomes">
+              <span class="small-label">你会得到</span>
+              <ul>
+              <li>民事起诉状（要素式）</li>
+              <li>代理词</li>
+              <li>证据清单</li>
+              </ul>
+            </div>
+            <div class="skill-phrase">
+              <span class="small-label">你可以这样说</span>
+              <p>“帮我把这个离婚案写完整”</p>
+            </div>
+            <div class="skill-footer">
+              <button type="button" class="skill-open" data-open="divorce-litigation" aria-haspopup="dialog" aria-label="查看离婚诉讼（女方代理）的详情">查看工作流 <span class="arrow" aria-hidden="true">↗</span></button>
+              <span class="skill-version">v0.1.0</span>
+            </div>
+          </article>
+          <article class="skill-card" id="skill-diagnosis-delivery" data-skill="diagnosis-delivery" data-category="接案与面谈" data-accent="gold" data-search="diagnosis-delivery 诊断交付 接案与面谈 明天要见客户，先把诊断材料做出来。 让第一次面谈，有分析，也有力量。 从经授权的伙伴云记录与本地材料中读懂客户，做成一份内部服务方案，和一份可以当面讲解的婚姻诊断书。 婚姻家事接案阶段，准备案情分析、服务方案或客户面谈展示材料时。 客户事实只写入本机案件文件；模板已经脱敏，原始客户材料、真实姓名和联系方式不进入公开仓库。 给这位客户做一次婚姻诊断交付：先生成《案情分析与服务方案》，再制作《婚姻诊断书》PPT。 工作流 给这位客户做诊断交付 做一份婚姻诊断书 准备案情分析与服务方案 诊断书只重写 03、05 两个板块；封面称谓与律师姓名按本案填入，其余版式和内容保持模板原样。 服务方案第四部分和诊断书固定页面沿用模板。展示前须确认它们是否适合当前客户；不适用时先改模板。 不承诺结果、不编造事实，也不以侮辱或恐吓的方式做分析。 案情分析与服务方案 单页 DOCX · 四段式内部底稿 婚姻诊断书 27 页 PPT · 客户面谈展示 读事实 核对伙伴云与本地材料，分清已知事实、冲突信息与待核实项。 识别情绪 从愤怒、恐惧、害怕、内耗中抓住主要情绪，找到客户真正需要的支持。 写成两份材料 写出单页四段式服务方案，并只改写诊断书的「03 案件基本情况」「05 案件分析」。 校验后交付 核对字数、称谓、固定板块与固定文案，再交由律师审阅、展示。">
+            <span class="skill-watermark" aria-hidden="true">诊</span>
+            <div class="skill-topline">
+              <div class="skill-ident">
+                <span class="skill-no">02</span>
+                <span class="skill-category">接案与面谈</span>
+              </div>
+              <span class="skill-seal" aria-hidden="true">诊</span>
+            </div>
+            <h3 class="skill-title">诊断交付</h3>
+            <p class="skill-tagline">让第一次面谈，有分析，也有力量。</p>
+            <p class="skill-summary">从经授权的伙伴云记录与本地材料中读懂客户，做成一份内部服务方案，和一份可以当面讲解的婚姻诊断书。</p>
+            <div class="skill-outcomes">
+              <span class="small-label">你会得到</span>
+              <ul>
+              <li>案情分析与服务方案</li>
+              <li>婚姻诊断书</li>
+              </ul>
+            </div>
+            <div class="skill-phrase">
+              <span class="small-label">你可以这样说</span>
+              <p>“给这位客户做诊断交付”</p>
+            </div>
+            <div class="skill-footer">
+              <button type="button" class="skill-open" data-open="diagnosis-delivery" aria-haspopup="dialog" aria-label="查看诊断交付的详情">查看工作流 <span class="arrow" aria-hidden="true">↗</span></button>
+              <span class="skill-version">v0.1.0</span>
+            </div>
+          </article>
+          <article class="skill-card" id="skill-git-commit" data-skill="git-commit" data-category="版本存档" data-accent="jade" data-search="git-commit 安全提交（Git） 版本存档 这些改动挺重要，帮我存一个版本。 只说一句「提交一下」，把改动安全存好。 不用碰 Git。自动把客户资料和本机配置挡在版本之外，检查通过后，再用大白话告诉你存好了什么。 新增或修改了公共规则、代码、模板、文档，想在本机保存一个干净版本时。 自动排除客户资料、本机配置和非模板办公文件；隐私检查与钩子都不会被跳过。 把这些改动提交一下，保存一个版本。 工作流 提交一下 把这次的改动存一个版本 帮我把这些改动存档 只做本地保存，不会自动上传 GitHub；要上传需另行明确说明。 不修改案件文书，也不处理合并冲突或改写历史。 遇到 Git 身份未设置等情况会停下说明，不编造信息、不绕过隐私检查。 一份安全检查 运行自检与隐私钩子；疑似客户资料自动排除 一个本地版本 中文提交说明 · 一个可回看的本地版本号 辨认公共改动 只挑出可以进入版本库的规则、代码、模板和文档。 排除并检查 客户资料、本机配置与非模板办公文件不入版本；自检不通过就不提交。 本地存档并汇报 写一句清晰的中文提交说明，在本机保存版本，并告诉你这次存了什么。">
+            <span class="skill-watermark" aria-hidden="true">存</span>
+            <div class="skill-topline">
+              <div class="skill-ident">
+                <span class="skill-no">03</span>
+                <span class="skill-category">版本存档</span>
+              </div>
+              <span class="skill-seal" aria-hidden="true">存</span>
+            </div>
+            <h3 class="skill-title">安全提交（Git）</h3>
+            <p class="skill-tagline">只说一句「提交一下」，把改动安全存好。</p>
+            <p class="skill-summary">不用碰 Git。自动把客户资料和本机配置挡在版本之外，检查通过后，再用大白话告诉你存好了什么。</p>
+            <div class="skill-outcomes">
+              <span class="small-label">你会得到</span>
+              <ul>
+              <li>一份安全检查</li>
+              <li>一个本地版本</li>
+              </ul>
+            </div>
+            <div class="skill-phrase">
+              <span class="small-label">你可以这样说</span>
+              <p>“提交一下”</p>
+            </div>
+            <div class="skill-footer">
+              <button type="button" class="skill-open" data-open="git-commit" aria-haspopup="dialog" aria-label="查看安全提交（Git）的详情">查看工作流 <span class="arrow" aria-hidden="true">↗</span></button>
+              <span class="skill-version">v0.1.0</span>
+            </div>
+          </article>
+        </div>
+
+        <div class="empty-state" id="emptyState" hidden>
+          <span class="empty-mark" aria-hidden="true">寻</span>
+          <h3>没有找到这项工作</h3>
+          <p>换个说法试试，例如「起诉状」「诊断」「存档」。</p>
+          <button type="button" class="empty-reset" id="resetFilters">查看全部工作流</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="principles" id="privacy" aria-labelledby="principles-title">
+      <div class="wrap">
+        <div class="principles-head">
+          <div>
+            <p class="section-kicker light"><span>03</span>信任来自边界</p>
+            <h2 id="principles-title">可以放心说案情，<br>因为边界写在前面。</h2>
+          </div>
+          <p>AI 帮你整理、起草和检查，但不替你作最终决定。每一份产出，都应当经律师审阅后再使用。</p>
+        </div>
+
+        <div class="principles-grid">
+          <article class="principle">
+            <span class="principle-no">01</span>
+            <h3>事实留在本地</h3>
+            <p>客户信息只保存在本机案件目录，或你明确授权的私密业务库中。除完成隐私处理的模板外，不上公开仓库。</p>
+          </article>
+          <article class="principle">
+            <span class="principle-no">02</span>
+            <h3>存档先过隐私</h3>
+            <p>保存版本时，自动排除客户资料、本机配置和非模板办公文件；自检或隐私检查不通过，就不会提交。</p>
+          </article>
+          <article class="principle">
+            <span class="principle-no">03</span>
+            <h3>判断留给律师</h3>
+            <p>AI 生成的是可修改的初稿。事实核对、策略取舍、文书定稿和对外展示，仍由律师审阅并决定。</p>
+          </article>
+        </div>
+
+        <div class="principles-foot">
+          <span class="foot-rule" aria-hidden="true"></span>
+          <p>你负责事实与判断，工作流负责整理、生成与检查。</p>
+          <span class="foot-seal" aria-hidden="true">慎</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-main">
+      <a class="brand footer-brand" href="#top" aria-label="回到页首">
+        <span class="brand-mark" aria-hidden="true">衡</span>
+        <span class="brand-copy">
+          <strong>BAIWEIBigWorld</strong>
+          <small>技能手册 · Legal Workbench</small>
+        </span>
+      </a>
+      <div class="footer-meta">
+        <span>由各工作流自动汇编</span>
+        <span class="footer-dot" aria-hidden="true"></span>
+        <span>快照 <code>15ad8787</code></span>
+      </div>
+    </div>
+    <div class="wrap footer-base">
+      <p>本页是使用说明，不替代律师判断。AI 辅助生成的内容须经律师审阅后使用。</p>
+      <a href="#top">回到卷首 <span aria-hidden="true">↑</span></a>
+    </div>
+  </footer>
+
+  <dialog class="skill-dialog" id="detail-divorce-litigation" data-skill="divorce-litigation" data-accent="clay" aria-labelledby="detail-title-divorce-litigation">
+    <div class="detail-shell">
+      <button type="button" class="detail-close" data-close aria-label="关闭离婚诉讼（女方代理）的详情">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <div class="detail-scroll">
+        <header class="detail-header">
+          <span class="detail-watermark" aria-hidden="true">诉</span>
+          <div class="detail-topline">
+            <span class="detail-category">诉讼文书</span>
+            <code class="detail-code">divorce-litigation</code>
+          </div>
+          <h2 id="detail-title-divorce-litigation">离婚诉讼（女方代理）</h2>
+          <p class="detail-tagline">从案件事实，到一套可提交的文书。</p>
+          <p class="detail-summary">围绕女方作为原告的离婚诉讼，把身份、婚姻事实、诉讼请求和证据整理成彼此一致的三份文书。</p>
+        </header>
+        <div class="detail-body">
+          <div class="detail-main">
+            <div class="use-when"><span>什么时候用</span><p>女方拟向法院起诉离婚，需要准备要素式民事起诉状、代理词和证据清单时。</p></div>
+            <section class="detail-section" aria-label="可以怎么对 AI 说">
+              <h3>你可以这样说<span class="section-hint">点一下，复制说法</span></h3>
+              <ul class="phrase-list">
+                    <li><button type="button" class="phrase-button" data-copy-text="帮我把这个离婚案写完整" aria-label="复制说法：帮我把这个离婚案写完整"><span class="phrase-text">“帮我把这个离婚案写完整”</span><span class="copy-state">复制</span></button></li>
+                    <li><button type="button" class="phrase-button" data-copy-text="做一份要素式起诉状和代理词" aria-label="复制说法：做一份要素式起诉状和代理词"><span class="phrase-text">“做一份要素式起诉状和代理词”</span><span class="copy-state">复制</span></button></li>
+                    <li><button type="button" class="phrase-button" data-copy-text="给女方起诉离婚整理证据清单" aria-label="复制说法：给女方起诉离婚整理证据清单"><span class="phrase-text">“给女方起诉离婚整理证据清单”</span><span class="copy-state">复制</span></button></li>
+              </ul>
+            </section>
+            <section class="detail-section" aria-label="工作流步骤">
+              <h3>它会怎么做</h3>
+              <ol class="timeline">
+                      <li><span class="step-no">01</span><div><strong>建案并存事实</strong><p>把身份、婚姻历程、诉请与证据写入本案的本地案件文件。</p></div></li>
+                      <li><span class="step-no">02</span><div><strong>生成三份文书</strong><p>从同一套案件事实出发，让起诉状、代理词和证据清单相互对应。</p></div></li>
+                      <li><span class="step-no">03</span><div><strong>检查后交付</strong><p>核对姓名、日期、金额、法条与残留占位符；待核实的事实会明确列出。</p></div></li>
+              </ol>
+            </section>
+            <section class="detail-section" aria-label="使用边界">
+              <h3>使用前请记住</h3>
+              <ul class="caution-list">
+                      <li>只适用于女方作为原告的离婚诉讼，不用于协议离婚、纯谈判或男方起诉。</li>
+                      <li>不知道的事实保留为「待核实」，不猜测、不编造；关键事实未核实前不宜直接使用。</li>
+                      <li>文书由 AI 辅助起草，必须经律师审阅后才能提交法院。</li>
+              </ul>
+            </section>
+          </div>
+          <aside class="detail-aside" aria-label="交付物与隐私说明">
+            <div class="aside-card">
+              <span class="aside-label">你会得到</span>
+              <ol class="outcome-list">
+                      <li><span class="outcome-no">01</span><div><strong>民事起诉状（要素式）</strong><span class="outcome-note">含 34 项要素表、事实与理由、落款</span></div></li>
+                      <li><span class="outcome-no">02</span><div><strong>代理词</strong><span class="outcome-note">围绕本案争议焦点展开论证</span></div></li>
+                      <li><span class="outcome-no">03</span><div><strong>证据清单</strong><span class="outcome-note">按本案证据整理；视案件需要生成</span></div></li>
+              </ol>
+            </div>
+            <div class="privacy-mini">
+              <svg class="privacy-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 2.7 8.1 7 10 4.3-1.9 7-5.6 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+              <span class="aside-label">隐私与边界</span>
+              <p>案件事实只写入本机案件目录；除按规定脱敏的模板外，客户信息不进入公开仓库。</p>
+            </div>
+            <div class="sentence-card">
+              <span class="aside-label">直接这样对它说</span>
+              <p class="sentence-text">“用离婚诉讼的工作流，帮我把这个女方起诉离婚的案件做成要素式起诉状、代理词和证据清单。”</p>
+              <button type="button" class="copy-button" data-copy-text="用离婚诉讼的工作流，帮我把这个女方起诉离婚的案件做成要素式起诉状、代理词和证据清单。">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="1.5"/><path d="M16 8V6.5A1.5 1.5 0 0 0 14.5 5h-8A1.5 1.5 0 0 0 5 6.5v8A1.5 1.5 0 0 0 6.5 16H8"/></svg>
+                <span class="copy-label">复制整句</span>
+              </button>
+            </div>
+            <a class="source-link" href="skills/divorce-litigation/SKILL.md" target="_blank" rel="noopener">查看完整工作流原文<span aria-hidden="true">↗</span></a>
+            <p class="aside-meta">工作流版本 v0.1.0 · 本页是白话说明，完整流程以原文为准。</p>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="skill-dialog" id="detail-diagnosis-delivery" data-skill="diagnosis-delivery" data-accent="gold" aria-labelledby="detail-title-diagnosis-delivery">
+    <div class="detail-shell">
+      <button type="button" class="detail-close" data-close aria-label="关闭诊断交付的详情">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <div class="detail-scroll">
+        <header class="detail-header">
+          <span class="detail-watermark" aria-hidden="true">诊</span>
+          <div class="detail-topline">
+            <span class="detail-category">接案与面谈</span>
+            <code class="detail-code">diagnosis-delivery</code>
+          </div>
+          <h2 id="detail-title-diagnosis-delivery">诊断交付</h2>
+          <p class="detail-tagline">让第一次面谈，有分析，也有力量。</p>
+          <p class="detail-summary">从经授权的伙伴云记录与本地材料中读懂客户，做成一份内部服务方案，和一份可以当面讲解的婚姻诊断书。</p>
+        </header>
+        <div class="detail-body">
+          <div class="detail-main">
+            <div class="use-when"><span>什么时候用</span><p>婚姻家事接案阶段，准备案情分析、服务方案或客户面谈展示材料时。</p></div>
+            <section class="detail-section" aria-label="可以怎么对 AI 说">
+              <h3>你可以这样说<span class="section-hint">点一下，复制说法</span></h3>
+              <ul class="phrase-list">
+                    <li><button type="button" class="phrase-button" data-copy-text="给这位客户做诊断交付" aria-label="复制说法：给这位客户做诊断交付"><span class="phrase-text">“给这位客户做诊断交付”</span><span class="copy-state">复制</span></button></li>
+                    <li><button type="button" class="phrase-button" data-copy-text="做一份婚姻诊断书" aria-label="复制说法：做一份婚姻诊断书"><span class="phrase-text">“做一份婚姻诊断书”</span><span class="copy-state">复制</span></button></li>
+                    <li><button type="button" class="phrase-button" data-copy-text="准备案情分析与服务方案" aria-label="复制说法：准备案情分析与服务方案"><span class="phrase-text">“准备案情分析与服务方案”</span><span class="copy-state">复制</span></button></li>
+              </ul>
+            </section>
+            <section class="detail-section" aria-label="工作流步骤">
+              <h3>它会怎么做</h3>
+              <ol class="timeline">
+                      <li><span class="step-no">01</span><div><strong>读事实</strong><p>核对伙伴云与本地材料，分清已知事实、冲突信息与待核实项。</p></div></li>
+                      <li><span class="step-no">02</span><div><strong>识别情绪</strong><p>从愤怒、恐惧、害怕、内耗中抓住主要情绪，找到客户真正需要的支持。</p></div></li>
+                      <li><span class="step-no">03</span><div><strong>写成两份材料</strong><p>写出单页四段式服务方案，并只改写诊断书的「03 案件基本情况」「05 案件分析」。</p></div></li>
+                      <li><span class="step-no">04</span><div><strong>校验后交付</strong><p>核对字数、称谓、固定板块与固定文案，再交由律师审阅、展示。</p></div></li>
+              </ol>
+            </section>
+            <section class="detail-section" aria-label="使用边界">
+              <h3>使用前请记住</h3>
+              <ul class="caution-list">
+                      <li>诊断书只重写 03、05 两个板块；封面称谓与律师姓名按本案填入，其余版式和内容保持模板原样。</li>
+                      <li>服务方案第四部分和诊断书固定页面沿用模板。展示前须确认它们是否适合当前客户；不适用时先改模板。</li>
+                      <li>不承诺结果、不编造事实，也不以侮辱或恐吓的方式做分析。</li>
+              </ul>
+            </section>
+          </div>
+          <aside class="detail-aside" aria-label="交付物与隐私说明">
+            <div class="aside-card">
+              <span class="aside-label">你会得到</span>
+              <ol class="outcome-list">
+                      <li><span class="outcome-no">01</span><div><strong>案情分析与服务方案</strong><span class="outcome-note">单页 DOCX · 四段式内部底稿</span></div></li>
+                      <li><span class="outcome-no">02</span><div><strong>婚姻诊断书</strong><span class="outcome-note">27 页 PPT · 客户面谈展示</span></div></li>
+              </ol>
+            </div>
+            <div class="privacy-mini">
+              <svg class="privacy-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 2.7 8.1 7 10 4.3-1.9 7-5.6 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+              <span class="aside-label">隐私与边界</span>
+              <p>客户事实只写入本机案件文件；模板已经脱敏，原始客户材料、真实姓名和联系方式不进入公开仓库。</p>
+            </div>
+            <div class="sentence-card">
+              <span class="aside-label">直接这样对它说</span>
+              <p class="sentence-text">“给这位客户做一次婚姻诊断交付：先生成《案情分析与服务方案》，再制作《婚姻诊断书》PPT。”</p>
+              <button type="button" class="copy-button" data-copy-text="给这位客户做一次婚姻诊断交付：先生成《案情分析与服务方案》，再制作《婚姻诊断书》PPT。">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="1.5"/><path d="M16 8V6.5A1.5 1.5 0 0 0 14.5 5h-8A1.5 1.5 0 0 0 5 6.5v8A1.5 1.5 0 0 0 6.5 16H8"/></svg>
+                <span class="copy-label">复制整句</span>
+              </button>
+            </div>
+            <a class="source-link" href="skills/diagnosis-delivery/SKILL.md" target="_blank" rel="noopener">查看完整工作流原文<span aria-hidden="true">↗</span></a>
+            <p class="aside-meta">工作流版本 v0.1.0 · 本页是白话说明，完整流程以原文为准。</p>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="skill-dialog" id="detail-git-commit" data-skill="git-commit" data-accent="jade" aria-labelledby="detail-title-git-commit">
+    <div class="detail-shell">
+      <button type="button" class="detail-close" data-close aria-label="关闭安全提交（Git）的详情">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <div class="detail-scroll">
+        <header class="detail-header">
+          <span class="detail-watermark" aria-hidden="true">存</span>
+          <div class="detail-topline">
+            <span class="detail-category">版本存档</span>
+            <code class="detail-code">git-commit</code>
+          </div>
+          <h2 id="detail-title-git-commit">安全提交（Git）</h2>
+          <p class="detail-tagline">只说一句「提交一下」，把改动安全存好。</p>
+          <p class="detail-summary">不用碰 Git。自动把客户资料和本机配置挡在版本之外，检查通过后，再用大白话告诉你存好了什么。</p>
+        </header>
+        <div class="detail-body">
+          <div class="detail-main">
+            <div class="use-when"><span>什么时候用</span><p>新增或修改了公共规则、代码、模板、文档，想在本机保存一个干净版本时。</p></div>
+            <section class="detail-section" aria-label="可以怎么对 AI 说">
+              <h3>你可以这样说<span class="section-hint">点一下，复制说法</span></h3>
+              <ul class="phrase-list">
+                    <li><button type="button" class="phrase-button" data-copy-text="提交一下" aria-label="复制说法：提交一下"><span class="phrase-text">“提交一下”</span><span class="copy-state">复制</span></button></li>
+                    <li><button type="button" class="phrase-button" data-copy-text="把这次的改动存一个版本" aria-label="复制说法：把这次的改动存一个版本"><span class="phrase-text">“把这次的改动存一个版本”</span><span class="copy-state">复制</span></button></li>
+                    <li><button type="button" class="phrase-button" data-copy-text="帮我把这些改动存档" aria-label="复制说法：帮我把这些改动存档"><span class="phrase-text">“帮我把这些改动存档”</span><span class="copy-state">复制</span></button></li>
+              </ul>
+            </section>
+            <section class="detail-section" aria-label="工作流步骤">
+              <h3>它会怎么做</h3>
+              <ol class="timeline">
+                      <li><span class="step-no">01</span><div><strong>辨认公共改动</strong><p>只挑出可以进入版本库的规则、代码、模板和文档。</p></div></li>
+                      <li><span class="step-no">02</span><div><strong>排除并检查</strong><p>客户资料、本机配置与非模板办公文件不入版本；自检不通过就不提交。</p></div></li>
+                      <li><span class="step-no">03</span><div><strong>本地存档并汇报</strong><p>写一句清晰的中文提交说明，在本机保存版本，并告诉你这次存了什么。</p></div></li>
+              </ol>
+            </section>
+            <section class="detail-section" aria-label="使用边界">
+              <h3>使用前请记住</h3>
+              <ul class="caution-list">
+                      <li>只做本地保存，不会自动上传 GitHub；要上传需另行明确说明。</li>
+                      <li>不修改案件文书，也不处理合并冲突或改写历史。</li>
+                      <li>遇到 Git 身份未设置等情况会停下说明，不编造信息、不绕过隐私检查。</li>
+              </ul>
+            </section>
+          </div>
+          <aside class="detail-aside" aria-label="交付物与隐私说明">
+            <div class="aside-card">
+              <span class="aside-label">你会得到</span>
+              <ol class="outcome-list">
+                      <li><span class="outcome-no">01</span><div><strong>一份安全检查</strong><span class="outcome-note">运行自检与隐私钩子；疑似客户资料自动排除</span></div></li>
+                      <li><span class="outcome-no">02</span><div><strong>一个本地版本</strong><span class="outcome-note">中文提交说明 · 一个可回看的本地版本号</span></div></li>
+              </ol>
+            </div>
+            <div class="privacy-mini">
+              <svg class="privacy-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 2.7 8.1 7 10 4.3-1.9 7-5.6 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+              <span class="aside-label">隐私与边界</span>
+              <p>自动排除客户资料、本机配置和非模板办公文件；隐私检查与钩子都不会被跳过。</p>
+            </div>
+            <div class="sentence-card">
+              <span class="aside-label">直接这样对它说</span>
+              <p class="sentence-text">“把这些改动提交一下，保存一个版本。”</p>
+              <button type="button" class="copy-button" data-copy-text="把这些改动提交一下，保存一个版本。">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="1.5"/><path d="M16 8V6.5A1.5 1.5 0 0 0 14.5 5h-8A1.5 1.5 0 0 0 5 6.5v8A1.5 1.5 0 0 0 6.5 16H8"/></svg>
+                <span class="copy-label">复制整句</span>
+              </button>
+            </div>
+            <a class="source-link" href="skills/git-commit/SKILL.md" target="_blank" rel="noopener">查看完整工作流原文<span aria-hidden="true">↗</span></a>
+            <p class="aside-meta">工作流版本 v0.1.0 · 本页是白话说明，完整流程以原文为准。</p>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+(() => {
+  "use strict";
+
+  const cards = Array.from(document.querySelectorAll(".skill-card"));
+  const filters = Array.from(document.querySelectorAll("[data-filter]"));
+  const search = document.getElementById("skillSearch");
+  const resultCount = document.getElementById("resultCount");
+  const emptyState = document.getElementById("emptyState");
+  const resetFilters = document.getElementById("resetFilters");
+  const total = cards.length;
+  let activeCategory = "all";
+
+  function normalize(value) {
+    return String(value || "").toLowerCase().replace(/\s+/g, " ").trim();
+  }
+
+  function updateUrl(values) {
+    try {
+      const url = new URL(window.location.href);
+      Object.entries(values).forEach(([key, value]) => {
+        if (value === null || value === undefined || value === "") {
+          url.searchParams.delete(key);
+        } else {
+          url.searchParams.set(key, value);
+        }
+      });
+      window.history.replaceState(null, "", url);
+    } catch (_) {
+      /* file:// 环境中若浏览器限制历史 API，不影响搜索与详情使用。 */
+    }
+  }
+
+  function applyFilters() {
+    const terms = normalize(search.value).split(" ").filter(Boolean);
+    let visible = 0;
+
+    cards.forEach((card) => {
+      const matchesCategory =
+        activeCategory === "all" || card.dataset.category === activeCategory;
+      const haystack = normalize(card.dataset.search);
+      const matchesQuery = terms.every((term) => haystack.includes(term));
+      const show = matchesCategory && matchesQuery;
+      card.hidden = !show;
+      if (show) visible += 1;
+    });
+
+    const filtering = activeCategory !== "all" || terms.length > 0;
+    resultCount.textContent = filtering
+      ? `找到 ${visible} 个工作流`
+      : `共 ${total} 个工作流`;
+    emptyState.hidden = visible !== 0;
+  }
+
+  function selectCategory(category) {
+    activeCategory = category;
+    filters.forEach((button) => {
+      button.setAttribute(
+        "aria-pressed",
+        button.dataset.filter === category ? "true" : "false"
+      );
+    });
+    applyFilters();
+  }
+
+  filters.forEach((button) => {
+    button.addEventListener("click", () => selectCategory(button.dataset.filter));
+  });
+
+  search.addEventListener("input", () => {
+    applyFilters();
+    updateUrl({ q: search.value.trim() || null });
+  });
+
+  resetFilters.addEventListener("click", () => {
+    search.value = "";
+    selectCategory("all");
+    updateUrl({ q: null });
+    search.focus();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (
+      event.key !== "/" ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      event.isComposing
+    ) {
+      return;
+    }
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      target.closest(
+        'input, textarea, select, [contenteditable="true"], [contenteditable=""]'
+      )
+    ) {
+      return;
+    }
+    if (document.querySelector(".skill-dialog[open]")) return;
+    event.preventDefault();
+    search.focus();
+    search.select();
+  });
+
+  function openSkill(slug, updateAddress = true) {
+    const dialog = document.getElementById(`detail-${slug}`);
+    if (!(dialog instanceof HTMLDialogElement)) return;
+    if (typeof dialog.showModal === "function") {
+      if (!dialog.open) dialog.showModal();
+    } else {
+      dialog.setAttribute("open", "");
+    }
+    if (updateAddress) updateUrl({ view: slug });
+  }
+
+  document.querySelectorAll("[data-open]").forEach((trigger) => {
+    trigger.addEventListener("click", () => openSkill(trigger.dataset.open));
+  });
+
+  document.querySelectorAll(".skill-dialog").forEach((dialog) => {
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      if (dialog.dataset.skill) updateUrl({ view: null });
+    });
+    dialog.querySelectorAll("[data-close]").forEach((button) => {
+      button.addEventListener("click", () => dialog.close());
+    });
+  });
+
+  async function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {
+        /* 回退到选中文本复制。 */
+      }
+    }
+
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.top = "0";
+    area.style.left = "-9999px";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.focus();
+    area.select();
+    let copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } catch (_) {
+      copied = false;
+    }
+    area.remove();
+    return copied;
+  }
+
+  const copyTimers = new WeakMap();
+  document.querySelectorAll("[data-copy-text]").forEach((button) => {
+    const label =
+      button.querySelector(".copy-state, .copy-label") || button;
+    const initialLabel = label.textContent;
+
+    button.addEventListener("click", async () => {
+      const copied = await copyText(button.dataset.copyText || "");
+      window.clearTimeout(copyTimers.get(button));
+      button.classList.toggle("copied", copied);
+      label.textContent = copied ? "已复制" : "请手动选择文字";
+      copyTimers.set(
+        button,
+        window.setTimeout(() => {
+          label.textContent = initialLabel;
+          button.classList.remove("copied");
+        }, 1800)
+      );
+    });
+  });
+
+  const initialParams = new URLSearchParams(window.location.search);
+  const initialQuery = initialParams.get("q");
+  if (initialQuery) search.value = initialQuery;
+  applyFilters();
+
+  const initialView = initialParams.get("view");
+  if (initialView) {
+    window.requestAnimationFrame(() => openSkill(initialView, false));
+  }
+})();
+  </script>
+</body>
+</html>

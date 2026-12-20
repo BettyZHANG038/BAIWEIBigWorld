@@ -21,6 +21,7 @@
 |---|---|---|
 | 全局 AI 规则 | `AGENTS.md` | `CLAUDE.md`、`GEMINI.md`、`.agents.md`、Cursor/Copilot 入口 |
 | 一类工作的流程 | `skills/<slug>/SKILL.md` | 各工具通过链接读到同一文件；README 只做索引 |
+| 给律师看的工作流白话说明 | `skills/<slug>/catalog.json` | 根目录 `技能手册.html`（由工具汇编，不手写 HTML） |
 | 该类工作的模板 | `skills/<slug>/templates/` | `cases/<id>/output/` 里的生成文件 |
 | 本案件的当事人事实 | `skills/<slug>/cases/<id>/case.json` | `output/` 中的 docx |
 | 律师身份信息 | `config/profile.json`（本机、忽略） | 填入生成文书；不入库 |
@@ -102,11 +103,11 @@ tools/lint.py + 人工核对 → 交付本地路径
 
 ### 模板的隐私处理
 
-`skills/divorce-litigation/templates/complaint-element.docx` 已替换为以真实要素式起诉状为基础的新版本，并已将身份、诉讼请求、事实理由、诉请依据等变量参数化，由 `case.json` 填充；“对纠纷解决方式的意愿”板块保留原模板内容。按“**除模板外，其余客户信息不上库**”的原则：
+`skills/divorce-litigation/templates/complaint-element.docx` 已替换为以真实要素式起诉状为基础的新版本，只将直接身份/联系字段换成占位符，其余案情正文保留；另存 `complaint-element.generic.docx` 作为同版全参数化生成模板，由 `case.json` 填充，其中“对纠纷解决方式的意愿”板块固定。按“**除模板外，其余客户信息不上库**”的原则：
 
 1. 模板是唯一例外，可以保留除直接身份信息外的案情、诉讼请求、事实与理由、金额、日期和版式；
 2. 入库前必须把所有自然人姓名、身份证号码、地址、电话、出生日期等直接身份或联系信息替换为占位符或匿名值，并清理文档作者等元数据；
-3. 未处理的真实文书不得进入仓库。模板可保留必要案情，但不得把示例内容当成其他当事人的事实；当前新起诉状模板已清除示例案情并改为占位符字段。
+3. 未处理的真实文书不得进入仓库。模板可保留必要案情，但不得把示例内容当成其他当事人的事实；`complaint-element.docx` 保留的是经隐私处理的示例正文，自动生成使用独立的全参数化副本。
 
 `argument.docx`、`evidence-list.docx` 和字段骨架仍是辅助模板，须与选用的事实形态和起诉状模板配套核对，不能机械混用。
 
@@ -134,6 +135,16 @@ tools/lint.py + 人工核对 → 交付本地路径
 - `--check` 只读检查；`--dry-run` 展示计划；`--no-global` 不动用户目录；`--skip-hooks` 不碰 git config；
 - 写入 `core.hooksPath=.githooks` 之前若 Git 不可用只会警告；不会让初始化失败。
 
+### 给律师看的《技能手册》
+
+律师不必记 `diagnosis-delivery` 这类英文 slug，也不必翻目录：根目录的 `技能手册.html` 是可离线双击打开的单文件网页，支持按用途筛选、搜索、复制说法和查看每个工作流的使用边界。
+
+- `skills/<slug>/catalog.json` 是给律师看的白话展示源，只放公开介绍，不写客户事实；流程仍以 `SKILL.md` 为唯一真源。
+- `tools/build_skills_page.py` 读取 `SKILL.md` 的标题 / 版本、各 `catalog.json`，并计算每个 skill 公共文件（忽略 `cases/` 与缓存）的指纹，把 HTML、CSS、JS 全部内嵌输出为 `技能手册.html`。
+- `tools/new_skill.py` 创建 `catalog.json` 骨架后立即刷新手册；`tools/setup.py` 每次会重生成；新增或修改任何 skill 后也可单独运行构建脚本。
+- `tools/lint.py` 检查 `catalog.json` 是否仍有「待填写」，以及 `技能手册.html` 是否与当前 skill 同步；过期即报错，避免展示层悄悄落后。
+- **不手改生成的 HTML**。改了 `catalog.json` 或任何 skill 公共文件，就重跑构建。
+
 ### 版本保存：也是 skill，不让律师碰 Git
 
 律师说“提交一下”，AI 读 `skills/git-commit/SKILL.md`，调用 `skills/git-commit/scripts/safe_commit.py`：
@@ -151,13 +162,13 @@ tools/lint.py + 人工核对 → 交付本地路径
 见 [add-a-skill.md](add-a-skill.md)。一句话：
 
 1. `python tools/new_skill.py <slug> "<中文名>"`
-2. 写 `SKILL.md`、模板、字段说明、检查清单
-3. `python tools/setup.py` 刷新链接
-4. `python tools/lint.py` 通过 → 提交流程文档和经隐私处理的模板
+2. 写 `SKILL.md`、`catalog.json`、模板、字段说明、检查清单
+3. `python tools/setup.py` 刷新链接与《技能手册》
+4. `python tools/lint.py` 通过 → 提交流程文档、白话介绍、经隐私处理的模板和生成的《技能手册》
 
 ## 9. 已知边界与后续路线
 
-- **模板范围**：`divorce-litigation` 的起诉状模板已替换为脱敏并参数化后的新版要素式起诉状，变量由 `case.json` 填充，“对纠纷解决方式的意愿”板块固定。`argument.docx`、`evidence-list.docx` 仍为原有辅助模板，须按新的案情与诉请核对证据和法律依据，不能机械套用旧默认。
+- **模板范围**：`divorce-litigation` 的 `complaint-element.docx` 为新版脱敏参照模板（保留示例正文），`complaint-element.generic.docx` 为生成器使用的全参数化副本，变量由 `case.json` 填充，“对纠纷解决方式的意愿”板块固定。`argument.docx`、`evidence-list.docx` 仍为辅助模板，须按新的案情与诉请核对证据和法律依据，不能机械套用旧默认。
 - **AI 不是律师**：所有输出都要律师审阅；`tools/lint.py` 只做机器能检查的部分。
 - **法条会变**：`references/legal-basis.md` 是写作时的核对清单，不是永久有效保证。
 - **Windows**：脚本使用 `os.symlink`，无权限时自动降到 junction；本机未实机验证 Windows，首次使用请运行 `setup.py --check`。

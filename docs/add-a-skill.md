@@ -7,9 +7,9 @@ python tools/new_skill.py <slug> "<中文名>"
 ```
 
 - `slug`：小写字母/数字/连字符，例如 `labor-arbitration`、`contract-review`。
-- 生成：`skills/<slug>/{SKILL.md,templates/,references/,scripts/,cases/}` 和一个最小 `templates/case.template.json`。
+- 生成：`skills/<slug>/{SKILL.md,catalog.json,templates/,references/,scripts/,cases/}` 和一个最小 `templates/case.template.json`；同时自动刷新根目录 `技能手册.html`。
 
-## 2. 必须写的四样东西
+## 2. 必须写的五样东西
 
 ### (1) `SKILL.md` frontmatter
 
@@ -52,9 +52,30 @@ metadata:
 - 具体 skill 的生成脚本放 `skills/<slug>/scripts/`，例如 `build_case.py`。
 - 通用逻辑（文件、链接、检查、填充）放 `tools/`，不要复制到每个 skill。
 
+### (5) `catalog.json`：给律师看的工作流介绍
+
+`SKILL.md` 是给 AI 的流程真源；`catalog.json` 是给律师看的**白话展示源**，不替代流程。它决定《技能手册》里怎么介绍这项工作，也是每次同步都会被重读的公开文件。
+
+`new_skill.py` 已生成骨架。写完 SKILL 后，把以下字段改成自然、准确的白话：
+
+- `opening`：律师平常会怎么说这项工作，用在首页的对话示例；
+- `tagline` / `summary`：一句话价值和两句说明；
+- `best_for`：什么场景适合用；
+- `outputs`：交付物名称与格式 / 要点；
+- `phrases`：点一下就能复制的简短说法；
+- `steps`：用律师看得懂的 3–4 步说明它会怎么做；
+- `cautions`：适用范围、固定板块或必须由律师确认的边界；
+- `privacy`：这项工作如何守住隐私红线；
+- `prompt`：可直接复制给 AI 的完整说法；
+- `category`（用于筛选）、`glyph`（一个字）、`accent`（`clay` / `gold` / `jade`）、`order`（排序，建议间隔 10）。
+
+这里只写公开、稳定的说明，**不得写客户姓名、案情、金额等客户事实**。更多操作细节点开原文看 `SKILL.md`，不要两边各写一套流程。
+
 ## 3. 注册（不用手改注册表）
 
 - `tools/setup.py` 自动扫描 `skills/*/SKILL.md`，重新运行即可把新 skill 链接到各工具。
+- 同一个命令还会扫描每个 skill 的 `catalog.json`，重新生成根目录 `技能手册.html`；`new_skill.py` 创建骨架后已自动刷新一次。之后每次改动 `SKILL.md`、`catalog.json`、模板、脚本或 references，都要重跑 `python tools/setup.py`，或只刷新手册：`python tools/build_skills_page.py`。
+- 不要手改 `技能手册.html`。它是派生产物，`tools/build_skills_page.py` 会把各 skill 的公共文件指纹写入页面；不同步时 `tools/lint.py` 会报错。`python tools/build_skills_page.py --check` 可只读检查。
 - 不用复制到 `.claude/skills`：setup 的链接会覆盖。
 - 只在 `AGENTS.md` 第 8 节的索引表加一行（该表是说明，不是逻辑来源）。
 
@@ -63,6 +84,7 @@ metadata:
 ```bash
 python tools/setup.py
 python tools/setup.py --check
+python tools/build_skills_page.py --check
 python tools/lint.py
 ```
 
@@ -77,7 +99,7 @@ python tools/new_case.py <slug> 2026-01-01-测试
 
 ## 5. 提交前
 
-- `git status --short` 只应有规则、代码、文档和已完成隐私处理的模板。
+- `git status --short` 只应有规则、代码、文档、`catalog.json`、`技能手册.html` 和已完成隐私处理的模板。
 - 任何 `cases/`、`profile.json`、`output/` 都不应出现；隐私钩子会拦截。
 - 不要把 `.agents/skills` 等生成的链接提交。
 - 不要 push；除非张律明确要求。

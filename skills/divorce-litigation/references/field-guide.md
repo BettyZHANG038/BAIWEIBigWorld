@@ -129,4 +129,4 @@
 > 所有实际值只写进 `skills/divorce-litigation/cases/<case-id>/case.json`、本机输出或用户授权的私密业务库。
 > 不得把真实姓名、身份证号、电话、案情、金额写进本文件、SKILL.md 等非模板入库文件。`templates/` 经隐私处理后可以保留必要案情，但直接身份或联系信息必须占位或匿名化。
 
-当前 `complaint-element.docx` 已将身份、诉讼请求、事实理由、诉请依据等变量字段参数化，由 `case.json` 填充；模板中“对纠纷解决方式的意愿”板块保持固定。
+当前 `complaint-element.docx` 是只对直接身份、联系字段脱敏的新版参照模板，保留其余示例正文；`complaint-element.generic.docx` 是全参数化副本，由 `case.json` 填充并供 `build_case.py` 生成，其中“对纠纷解决方式的意愿”板块保持固定。

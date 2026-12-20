@@ -8,7 +8,7 @@
 读取：
     config/profile.json                 本机律师身份（gitignored）
     <case-dir>/case.json                本案事实（gitignored）
-    templates/complaint-element.docx
+    templates/complaint-element.generic.docx  （由 complaint-element.docx 新版格式全参数化，供生成器使用）
     templates/argument.docx
     templates/evidence-list.docx
 
@@ -30,6 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 SKILL_DIR = Path(__file__).resolve().parents[1]
 TEMPLATES = SKILL_DIR / "templates"
+COMPLAINT_TEMPLATE = TEMPLATES / "complaint-element.generic.docx"
 sys.path.insert(0, str(ROOT / "tools"))
 VENDOR = ROOT / "tools" / "_vendor"
 if VENDOR.is_dir():
@@ -187,7 +188,7 @@ def main() -> int:
     produced: list[Path] = []
 
     complaint = out_dir / "01-民事起诉状（要素式）.docx"
-    fill_document(TEMPLATES / "complaint-element.docx", complaint, data)
+    fill_document(COMPLAINT_TEMPLATE, complaint, data)
     produced.append(complaint)
 
     argument = out_dir / "02-代理词.docx"

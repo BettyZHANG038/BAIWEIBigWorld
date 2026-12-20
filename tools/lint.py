@@ -18,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+from build_skills_page import verify_page  # noqa: E402
 from gitutil import find_git, run_git  # noqa: E402
 
 VENDOR = ROOT / "tools" / "_vendor"
@@ -170,6 +171,12 @@ def main() -> int:
                 errors.append(f"Git 已跟踪疑似私密文件：{f}")
     else:
         warnings.append("未找到可用的 git，跳过已跟踪文件检查")
+
+    page_issues = verify_page(ROOT)
+    if page_issues:
+        errors.extend(page_issues)
+    else:
+        print("技能手册：已与当前 skill 同步")
 
     print(f"skills: {', '.join(s.name for s in skills) or '无'}")
     for w in warnings:
