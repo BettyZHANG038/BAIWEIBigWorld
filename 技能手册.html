@@ -2422,7 +2422,7 @@ a {
               <span class="micro-label">YOUR WORKBENCH</span>
               <h2>今天，要办哪件事？</h2>
             </div>
-            <span class="directory-count" aria-label="共 3 项">03</span>
+            <span class="directory-count" aria-label="共 4 项">04</span>
           </div>
           <div class="directory-list">
             <a class="directory-row" href="#skill-divorce-litigation" data-accent="clay">
@@ -2446,6 +2446,14 @@ a {
               <span class="row-copy">
                 <span class="row-category">版本存档</span>
                 <span class="row-title">安全提交（Git）</span>
+              </span>
+              <span class="row-arrow" aria-hidden="true">↗</span>
+            </a>
+            <a class="directory-row" href="#skill-case-closing" data-accent="clay">
+              <span class="row-no">04</span>
+              <span class="row-copy">
+                <span class="row-category">结案与归档</span>
+                <span class="row-title">案件报结（skill3）</span>
               </span>
               <span class="row-arrow" aria-hidden="true">↗</span>
             </a>
@@ -2506,6 +2514,17 @@ a {
               <span class="prompt-arrow" aria-hidden="true">→</span>
             </span>
           </button>
+          <button type="button" class="prompt-card" data-open="case-closing" data-accent="clay" aria-haspopup="dialog">
+            <span class="prompt-topline">
+              <span>结案与归档</span>
+              <span class="prompt-number">04</span>
+            </span>
+            <span class="prompt-quote">“这个案子结了，帮我把报结材料做出来。”</span>
+            <span class="prompt-foot">
+              <span>对应工作流 · <strong>案件报结（skill3）</strong></span>
+              <span class="prompt-arrow" aria-hidden="true">→</span>
+            </span>
+          </button>
         </div>
 
         <p class="section-note">
@@ -2535,16 +2554,17 @@ a {
           <div class="filter-bar">
             <span class="filter-label">按用途浏览</span>
             <div class="filter-buttons" role="group" aria-label="按用途筛选工作流">
-              <button type="button" class="filter-button" data-filter="all" aria-pressed="true">全部<span class="filter-count">3</span></button>
+              <button type="button" class="filter-button" data-filter="all" aria-pressed="true">全部<span class="filter-count">4</span></button>
               <button type="button" class="filter-button" data-filter="诉讼文书" aria-pressed="false">诉讼文书<span class="filter-count">1</span></button>
               <button type="button" class="filter-button" data-filter="接案与面谈" aria-pressed="false">接案与面谈<span class="filter-count">1</span></button>
               <button type="button" class="filter-button" data-filter="版本存档" aria-pressed="false">版本存档<span class="filter-count">1</span></button>
+              <button type="button" class="filter-button" data-filter="结案与归档" aria-pressed="false">结案与归档<span class="filter-count">1</span></button>
             </div>
           </div>
         </div>
 
         <div class="result-line">
-          <p id="resultCount" role="status" aria-live="polite">共 3 个工作流</p>
+          <p id="resultCount" role="status" aria-live="polite">共 4 个工作流</p>
           <p class="result-hint">点开卡片，查看示例、步骤与边界</p>
         </div>
 
@@ -2634,6 +2654,36 @@ a {
               <span class="skill-version">v0.1.0</span>
             </div>
           </article>
+          <article class="skill-card" id="skill-case-closing" data-skill="case-closing" data-category="结案与归档" data-accent="clay" data-search="case-closing 案件报结（skill3） 结案与归档 这个案子结了，帮我把报结材料做出来。 先判诉讼还是非诉，再一次做齐四份报结材料。 从律所授权的伙伴云检索当事人和案件信息，按案件类别自动选诉讼类或非诉讼类的归档清单、卷宗封面模板，连同办案小结、报结考评表一次整理出来。 诉讼或非诉讼案件办结后，准备案卷归档和所内报结材料时。 客户信息只保存在本机 cases/ 或授权的伙伴云；模板已脱敏，客户姓名、案号、电话不进入 Git。 按 case-closing skill 把这个案子的报结材料做出来：先查伙伴云核对信息，按诉讼或非诉类别一次生成归档清单、办案小结、卷宗封面和报结考评表。 工作流 案件报结 帮我做报结材料 出一下办案小结和卷宗封面 案卷归档清单和报结考评表 非诉讼类报结 先确认案件类别：诉讼类用“诉讼类”清单与封面；非诉讼类用清单第二张表和“非诉讼类”卷宗封面，不能混用。 不编造日期、编号、办案节点或结果；查不到就写待核实并问律师。 “有无”列、考评分数、评查结果、保管期限、签名日期不由 AI 臆填。 案卷归档清单 诉讼类 / 非诉讼类 · 自动选对应表 办案小结 案情简介 · 办案经过 · 承办结果 卷宗封面 诉讼类 / 非诉讼类 · 自动匹配 报结考评表 封面信息已填 · 评分留白 查伙伴云 按委托人核对案件、编号与办案过程，不混用同名记录。 判断诉讼还是非诉 案件类别写进 case.json，脚本自动调取对应的归档清单和卷宗封面模板。 一次生成四份 同一个 skill 输出归档清单、办案小结、卷宗封面、考评表。 核对后归档 有无、评分、评查结果留白；分类、日期与编号核对后再报结。">
+            <span class="skill-watermark" aria-hidden="true">结</span>
+            <div class="skill-topline">
+              <div class="skill-ident">
+                <span class="skill-no">04</span>
+                <span class="skill-category">结案与归档</span>
+              </div>
+              <span class="skill-seal" aria-hidden="true">结</span>
+            </div>
+            <h3 class="skill-title">案件报结（skill3）</h3>
+            <p class="skill-tagline">先判诉讼还是非诉，再一次做齐四份报结材料。</p>
+            <p class="skill-summary">从律所授权的伙伴云检索当事人和案件信息，按案件类别自动选诉讼类或非诉讼类的归档清单、卷宗封面模板，连同办案小结、报结考评表一次整理出来。</p>
+            <div class="skill-outcomes">
+              <span class="small-label">你会得到</span>
+              <ul>
+              <li>案卷归档清单</li>
+              <li>办案小结</li>
+              <li>卷宗封面</li>
+              <li>报结考评表</li>
+              </ul>
+            </div>
+            <div class="skill-phrase">
+              <span class="small-label">你可以这样说</span>
+              <p>“案件报结”</p>
+            </div>
+            <div class="skill-footer">
+              <button type="button" class="skill-open" data-open="case-closing" aria-haspopup="dialog" aria-label="查看案件报结（skill3）的详情">查看工作流 <span class="arrow" aria-hidden="true">↗</span></button>
+              <span class="skill-version">v0.2.0</span>
+            </div>
+          </article>
         </div>
 
         <div class="empty-state" id="emptyState" hidden>
@@ -2694,7 +2744,7 @@ a {
       <div class="footer-meta">
         <span>由各工作流自动汇编</span>
         <span class="footer-dot" aria-hidden="true"></span>
-        <span>快照 <code>15ad8787</code></span>
+        <span>快照 <code>bebe40df</code></span>
       </div>
     </div>
     <div class="wrap footer-base">
@@ -2918,6 +2968,84 @@ a {
             </div>
             <a class="source-link" href="skills/git-commit/SKILL.md" target="_blank" rel="noopener">查看完整工作流原文<span aria-hidden="true">↗</span></a>
             <p class="aside-meta">工作流版本 v0.1.0 · 本页是白话说明，完整流程以原文为准。</p>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="skill-dialog" id="detail-case-closing" data-skill="case-closing" data-accent="clay" aria-labelledby="detail-title-case-closing">
+    <div class="detail-shell">
+      <button type="button" class="detail-close" data-close aria-label="关闭案件报结（skill3）的详情">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <div class="detail-scroll">
+        <header class="detail-header">
+          <span class="detail-watermark" aria-hidden="true">结</span>
+          <div class="detail-topline">
+            <span class="detail-category">结案与归档</span>
+            <code class="detail-code">case-closing</code>
+          </div>
+          <h2 id="detail-title-case-closing">案件报结（skill3）</h2>
+          <p class="detail-tagline">先判诉讼还是非诉，再一次做齐四份报结材料。</p>
+          <p class="detail-summary">从律所授权的伙伴云检索当事人和案件信息，按案件类别自动选诉讼类或非诉讼类的归档清单、卷宗封面模板，连同办案小结、报结考评表一次整理出来。</p>
+        </header>
+        <div class="detail-body">
+          <div class="detail-main">
+            <div class="use-when"><span>什么时候用</span><p>诉讼或非诉讼案件办结后，准备案卷归档和所内报结材料时。</p></div>
+            <section class="detail-section" aria-label="可以怎么对 AI 说">
+              <h3>你可以这样说<span class="section-hint">点一下，复制说法</span></h3>
+              <ul class="phrase-list">
+                    <li><button type="button" class="phrase-button" data-copy-text="案件报结" aria-label="复制说法：案件报结"><span class="phrase-text">“案件报结”</span><span class="copy-state">复制</span></button></li>
+                    <li><button type="button" class="phrase-button" data-copy-text="帮我做报结材料" aria-label="复制说法：帮我做报结材料"><span class="phrase-text">“帮我做报结材料”</span><span class="copy-state">复制</span></button></li>
+                    <li><button type="button" class="phrase-button" data-copy-text="出一下办案小结和卷宗封面" aria-label="复制说法：出一下办案小结和卷宗封面"><span class="phrase-text">“出一下办案小结和卷宗封面”</span><span class="copy-state">复制</span></button></li>
+                    <li><button type="button" class="phrase-button" data-copy-text="案卷归档清单和报结考评表" aria-label="复制说法：案卷归档清单和报结考评表"><span class="phrase-text">“案卷归档清单和报结考评表”</span><span class="copy-state">复制</span></button></li>
+                    <li><button type="button" class="phrase-button" data-copy-text="非诉讼类报结" aria-label="复制说法：非诉讼类报结"><span class="phrase-text">“非诉讼类报结”</span><span class="copy-state">复制</span></button></li>
+              </ul>
+            </section>
+            <section class="detail-section" aria-label="工作流步骤">
+              <h3>它会怎么做</h3>
+              <ol class="timeline">
+                      <li><span class="step-no">01</span><div><strong>查伙伴云</strong><p>按委托人核对案件、编号与办案过程，不混用同名记录。</p></div></li>
+                      <li><span class="step-no">02</span><div><strong>判断诉讼还是非诉</strong><p>案件类别写进 case.json，脚本自动调取对应的归档清单和卷宗封面模板。</p></div></li>
+                      <li><span class="step-no">03</span><div><strong>一次生成四份</strong><p>同一个 skill 输出归档清单、办案小结、卷宗封面、考评表。</p></div></li>
+                      <li><span class="step-no">04</span><div><strong>核对后归档</strong><p>有无、评分、评查结果留白；分类、日期与编号核对后再报结。</p></div></li>
+              </ol>
+            </section>
+            <section class="detail-section" aria-label="使用边界">
+              <h3>使用前请记住</h3>
+              <ul class="caution-list">
+                      <li>先确认案件类别：诉讼类用“诉讼类”清单与封面；非诉讼类用清单第二张表和“非诉讼类”卷宗封面，不能混用。</li>
+                      <li>不编造日期、编号、办案节点或结果；查不到就写待核实并问律师。</li>
+                      <li>“有无”列、考评分数、评查结果、保管期限、签名日期不由 AI 臆填。</li>
+              </ul>
+            </section>
+          </div>
+          <aside class="detail-aside" aria-label="交付物与隐私说明">
+            <div class="aside-card">
+              <span class="aside-label">你会得到</span>
+              <ol class="outcome-list">
+                      <li><span class="outcome-no">01</span><div><strong>案卷归档清单</strong><span class="outcome-note">诉讼类 / 非诉讼类 · 自动选对应表</span></div></li>
+                      <li><span class="outcome-no">02</span><div><strong>办案小结</strong><span class="outcome-note">案情简介 · 办案经过 · 承办结果</span></div></li>
+                      <li><span class="outcome-no">03</span><div><strong>卷宗封面</strong><span class="outcome-note">诉讼类 / 非诉讼类 · 自动匹配</span></div></li>
+                      <li><span class="outcome-no">04</span><div><strong>报结考评表</strong><span class="outcome-note">封面信息已填 · 评分留白</span></div></li>
+              </ol>
+            </div>
+            <div class="privacy-mini">
+              <svg class="privacy-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 2.7 8.1 7 10 4.3-1.9 7-5.6 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+              <span class="aside-label">隐私与边界</span>
+              <p>客户信息只保存在本机 cases/ 或授权的伙伴云；模板已脱敏，客户姓名、案号、电话不进入 Git。</p>
+            </div>
+            <div class="sentence-card">
+              <span class="aside-label">直接这样对它说</span>
+              <p class="sentence-text">“按 case-closing skill 把这个案子的报结材料做出来：先查伙伴云核对信息，按诉讼或非诉类别一次生成归档清单、办案小结、卷宗封面和报结考评表。”</p>
+              <button type="button" class="copy-button" data-copy-text="按 case-closing skill 把这个案子的报结材料做出来：先查伙伴云核对信息，按诉讼或非诉类别一次生成归档清单、办案小结、卷宗封面和报结考评表。">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="1.5"/><path d="M16 8V6.5A1.5 1.5 0 0 0 14.5 5h-8A1.5 1.5 0 0 0 5 6.5v8A1.5 1.5 0 0 0 6.5 16H8"/></svg>
+                <span class="copy-label">复制整句</span>
+              </button>
+            </div>
+            <a class="source-link" href="skills/case-closing/SKILL.md" target="_blank" rel="noopener">查看完整工作流原文<span aria-hidden="true">↗</span></a>
+            <p class="aside-meta">工作流版本 v0.2.0 · 本页是白话说明，完整流程以原文为准。</p>
           </aside>
         </div>
       </div>

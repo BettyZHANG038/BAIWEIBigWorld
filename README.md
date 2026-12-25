@@ -75,6 +75,7 @@ docs/                     架构说明、新增 skill 指南
 | [divorce-litigation](skills/divorce-litigation/SKILL.md) | 离婚诉讼（女方为原告）：要素式民事起诉状、代理词、证据清单；模板可保留案情，但直接身份信息已替换为占位符 |
 | [diagnosis-delivery](skills/diagnosis-delivery/SKILL.md) | 诊断交付：根据伙伴云及本地材料生成《案情分析与服务方案》DOCX与《婚姻诊断书》PPT；情绪四选一、方案固定、仅重写03/05等指定板块 |
 | [git-commit](skills/git-commit/SKILL.md) | 安全提交：自动排除客户资料、运行自检与隐私钩子、生成中文提交说明、只做本地 commit（不自动 push） |
+| [case-closing](skills/case-closing/SKILL.md) | 案件报结（skill3）：从伙伴云核对委托人信息，按诉讼类/非诉讼类自动选择归档清单、卷宗封面模板，一次生成四份报结材料 |
 
 **第一个 business skill（divorce-litigation）** 的本机案件工作副本在 `skills/divorce-litigation/cases/` 下（被 Git 忽略）。`templates/complaint-element.docx` 已替换为新版起诉状脱敏模板：保留除姓名、身份证号码、地址、电话、出生日期等直接身份/联系信息之外的正文作为参照；`complaint-element.generic.docx` 是同一新版格式的全参数化副本，供 `build_case.py` 从 `case.json` 生成文书使用。
 
