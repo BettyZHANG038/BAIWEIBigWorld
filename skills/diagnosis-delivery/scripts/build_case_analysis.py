@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 """按“案情分析与服务方案”模板生成单页 DOCX。
 
-只改：副标题、报告月份、客户案情、客户目标、情绪标签与情绪分析。
-“四　我们提供的方案及差异化价值”及之后内容逐段保留模板原文。
+只改：副标题、报告月份、客户案情、客户目标、情绪标签与情绪分析；
+第四部分只允许按本案主情绪替换“差异化价值”正文，“方案”正文逐段保留模板原文。
 """
 from __future__ import annotations
 
@@ -39,6 +39,18 @@ def _format_report_month(value: str) -> str:
     return f"{m.group(1)} 年 {int(m.group(2))} 月"
 
 
+def _replace_differentiation(paragraph: Paragraph, body: str) -> None:
+    """只换“差异化价值”正文，保留标签的原有样式。"""
+    runs = paragraph.runs
+    if len(runs) >= 2 and runs[0].text.strip() == "差异化价值":
+        runs[0].text = "差异化价值"
+        runs[1].text = "：" + body
+        for extra in runs[2:]:
+            extra._r.getparent().remove(extra._r)
+        return
+    _replace_single_run(paragraph, "差异化价值：" + body)
+
+
 def build(content_path: str | Path, out_path: str | Path, *, force: bool = False) -> Path:
     raw = load_json(content_path)
     errors, warnings, data = validate(raw)
@@ -58,6 +70,14 @@ def build(content_path: str | Path, out_path: str | Path, *, force: bool = False
     if len(paras) < 15 or any(x.text != SECTION4_TITLE for x in paras if x.text.startswith("四")):
         raise ValueError("文档模板结构异常：找不到第四节固定标题")
     fixed_tail = [p.text for p in paras[11:]]
+    expected_tail = list(fixed_tail)
+    if data["differentiation"]:
+        if not any(text.startswith("差异化价值") for text in expected_tail):
+            raise ValueError("文档模板结构异常：找不到差异化价值段")
+        expected_tail = [
+            ("差异化价值：" + data["differentiation"]) if text.startswith("差异化价值") else text
+            for text in expected_tail
+        ]
 
     # 抬头与标题区
     subtitle = data["subtitle"]
@@ -109,6 +129,12 @@ def build(content_path: str | Path, out_path: str | Path, *, force: bool = False
         for extra in runs[3:]:
             extra.text = ""
 
+    if data["differentiation"]:
+        diff_para = next((p for p in paras[12:] if p.text.startswith("差异化价值")), None)
+        if diff_para is None:
+            raise ValueError("文档模板结构异常：找不到差异化价值段")
+        _replace_differentiation(diff_para, data["differentiation"])
+
     doc.core_properties.author = "BAIWEIBigWorld"
     doc.core_properties.last_modified_by = "BAIWEIBigWorld"
     doc.save(str(out))
@@ -117,9 +143,8 @@ def build(content_path: str | Path, out_path: str | Path, *, force: bool = False
     check = Document(str(out))
     start = next(i for i, p in enumerate(check.paragraphs) if p.text == SECTION4_TITLE)
     new_tail = [p.text for p in check.paragraphs[start:]]
-    old_tail = [SECTION4_TITLE] + fixed_tail[1:]
-    if new_tail != old_tail:
-        raise RuntimeError("内部校验失败：第四部分方案及差异化价值与模板不一致")
+    if new_tail != expected_tail:
+        raise RuntimeError("内部校验失败：第四部分方案与预期不一致")
     all_text = "\n".join(p.text for p in check.paragraphs) + "\n" + "\n".join(
         p.text for s in check.sections for part in (s.header, s.footer) for p in part.paragraphs
     )

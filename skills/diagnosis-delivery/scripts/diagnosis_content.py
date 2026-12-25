@@ -57,6 +57,10 @@ def normalize(raw: dict) -> dict:
             if "\n" in text:
                 text = "".join(x.strip() for x in text.splitlines())
             emotions.append({"label": label, "text": text})
+    differentiation = _clean(raw.get("差异化价值"))
+    if differentiation:
+        differentiation = re.sub(r"^差异化价值[：:]\s*", "", differentiation)
+        differentiation = "".join(line.strip() for line in differentiation.splitlines())
     return {
         "client_name": _clean(raw.get("客户称谓")),
         "subtitle": _clean(raw.get("副标题")),
@@ -64,6 +68,7 @@ def normalize(raw: dict) -> dict:
         "goal": _clean(raw.get("客户目标")),
         "client_facts": re.sub(r"\s+", " ", _clean(raw.get("客户案情"))),
         "emotions": emotions,
+        "differentiation": differentiation,
         "case_summary": as_list(ppt.get("案件基本情况")),
         "children": _clean(ppt.get("子女情况")),
         "property": props,
@@ -128,6 +133,10 @@ def validate(raw: dict) -> tuple[list[str], list[str], dict]:
         check_placeholders(f"情绪分析第{i}项", text)
     if len(emotions) > 2:
         warnings.append("建议只突出1项主情绪、必要时加1项次要情绪；情绪过多会分散客户注意力")
+    if data["differentiation"]:
+        check_placeholders("差异化价值", data["differentiation"])
+    else:
+        warnings.append("未填写差异化价值，服务方案将沿用模板默认；请根据主情绪及对应律师价值补充")
 
     # 二、婚姻诊断书 PPT：只有 03/05 内容由本文件生成
     summary = data["case_summary"]

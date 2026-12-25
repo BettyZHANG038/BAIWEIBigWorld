@@ -71,8 +71,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         s_new = next(i for i, p in enumerate(d.paragraphs) if p.text == SECTION4_TITLE)
         s_old = next(i for i, p in enumerate(template_doc.paragraphs) if p.text == SECTION4_TITLE)
-        if [p.text for p in d.paragraphs[s_new:]] != [p.text for p in template_doc.paragraphs[s_old:]]:
-            errors.append("DOCX 第四部分（方案及差异化价值）与模板不一致")
+        expected_tail = [p.text for p in template_doc.paragraphs[s_old:]]
+        if data["differentiation"]:
+            expected_tail = [
+                ("差异化价值：" + data["differentiation"]) if text.startswith("差异化价值") else text
+                for text in expected_tail
+            ]
+        if [p.text for p in d.paragraphs[s_new:]] != expected_tail:
+            errors.append("DOCX 第四部分与预期不一致（方案应同模板，差异化价值应按 case.json 写入）")
     except StopIteration:
         errors.append("DOCX 找不到第四节固定标题")
     if not any(data["goal"] in p.text for p in d.paragraphs):
@@ -147,7 +153,7 @@ def main(argv: list[str] | None = None) -> int:
             print("  ✗ " + x)
         return 1
     print("诊断交付校验通过：")
-    print(f"  · DOCX：客户案情约 {nonspace_len(data['client_facts'])} 字；情绪 {len(data['emotions'])} 项；第四部分与模板一致。")
+    print(f"  · DOCX：客户案情约 {nonspace_len(data['client_facts'])} 字；情绪 {len(data['emotions'])} 项；第四部分方案同模板，差异化价值{'已按本案写入' if data['differentiation'] else '沿用模板'}。")
     print(f"  · PPT：{len(prs.slides)} 页；03/05 已写入；其余固定页面语义与模板一致（07 按可选素材例外检查）。")
     print("  · 未写入任何文件。")
     return 0
