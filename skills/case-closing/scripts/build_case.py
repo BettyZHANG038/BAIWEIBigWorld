@@ -137,6 +137,10 @@ def prepare(case: dict, profile: dict) -> tuple[dict, list[str], list[str], list
         data["立卷人"] = data.get("代理律师姓名", "")
     if not str(data.get("办案小结落款日期", "")).strip():
         data["办案小结落款日期"] = data.get("归档日期", "")
+    # 本所口径：案卷编号 / 卷宗编号 = 合同编号（用户 2026-12-25 确认）
+    for no_key in ("案卷编号", "卷宗编号"):
+        if not str(data.get(no_key, "")).strip():
+            data[no_key] = data.get("合同编号", "")
     if not str(data.get("案件性质", "")).strip():
         data["案件性质"] = "民事案件"
 
