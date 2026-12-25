@@ -72,7 +72,7 @@ docs/                     架构说明、新增 skill 指南
 
 | skill | 用途 |
 |---|---|
-| [divorce-litigation](skills/divorce-litigation/SKILL.md) | 离婚诉讼（女方为原告）：要素式民事起诉状、代理词、证据清单；模板可保留案情，但直接身份信息已替换为占位符 |
+| [divorce-litigation](skills/divorce-litigation/SKILL.md) | 离婚诉讼（女方为原告）：从伙伴云核对案情，生成要素式民事起诉状、代理词、证据清单及可选庭前培训；模板可保留案情，但直接身份信息已替换为占位符 |
 | [diagnosis-delivery](skills/diagnosis-delivery/SKILL.md) | 诊断交付：根据伙伴云及本地材料生成《案情分析与服务方案》DOCX与《婚姻诊断书》PPT；情绪四选一、差异化价值按情绪与律师价值定制、仅重写03/05等指定板块 |
 | [git-commit](skills/git-commit/SKILL.md) | 安全提交：自动排除客户资料、运行自检与隐私钩子、生成中文提交说明、只做本地 commit（不自动 push） |
 | [case-closing](skills/case-closing/SKILL.md) | 案件报结（skill3）：从伙伴云核对委托人信息，按诉讼类/非诉讼类自动选择归档清单、卷宗封面模板，一次生成四份报结材料 |
@@ -88,6 +88,10 @@ python tools/new_case.py divorce-litigation 2026-12-04-王女士
 # 生成（详细说明见该 skill 的 SKILL.md）
 python skills/divorce-litigation/scripts/build_case.py \
   skills/divorce-litigation/cases/2026-12-04-王女士
+
+# 单独生成庭前培训（或 build_case 在五项字段非空时自动生成）
+python skills/divorce-litigation/scripts/build_pretraining.py \
+  skills/divorce-litigation/cases/<case-id> --force
 
 # 安全提交（先预览，再正式提交）
 python skills/git-commit/scripts/safe_commit.py -m "更新……" --dry-run

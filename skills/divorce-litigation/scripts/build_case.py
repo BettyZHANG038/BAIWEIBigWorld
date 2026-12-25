@@ -11,11 +11,13 @@
     templates/complaint-element.generic.docx  （由 complaint-element.docx 新版格式全参数化，供生成器使用）
     templates/argument.docx
     templates/evidence-list.docx
+    templates/pretrial-training.template.docx（当 case.json 填有庭前培训字段）
 
 写入：
     <case-dir>/output/01-民事起诉状（要素式）.docx
     <case-dir>/output/02-代理词.docx
     <case-dir>/output/03-证据清单.docx（证据清单非空时）
+    <case-dir>/output/04-庭前培训.docx（庭前培训字段非空时）
 """
 
 from __future__ import annotations
@@ -39,6 +41,13 @@ if VENDOR.is_dir():
 try:
     from docx import Document
     from docx_fill import fill_document, fill_document_object, iter_paragraphs
+    from build_pretraining import (
+        TRAINING_FIELDS,
+        build as build_training,
+        has_training_data,
+        normalize as normalize_training,
+        validation_errors as training_errors,
+    )
 except ImportError as exc:  # pragma: no cover
     print("缺少 python-docx。请安装：python -m pip install -r requirements.txt", file=sys.stderr)
     raise SystemExit(1) from exc
@@ -62,7 +71,9 @@ def deep_merge(profile: dict, case: dict) -> dict:
 def check_missing(data: dict) -> list[str]:
     missing = []
     for key, value in data.items():
-        if key.startswith("_") or key in {"证据清单", "证据序号", "证据名称", "证明目的", "证据页数"}:
+        if key.startswith("_") or key in {
+            "证据清单", "证据序号", "证据名称", "证明目的", "证据页数", *TRAINING_FIELDS,
+        }:
             continue
         if isinstance(value, str) and not value.strip():
             missing.append(key)
@@ -181,6 +192,14 @@ def main() -> int:
         for key in missing:
             print("  - " + key)
         return 1
+    training_requested = has_training_data(case)
+    if training_requested:
+        problems = training_errors(normalize_training(data))
+        if problems:
+            print("庭前培训内容校验未通过：", file=sys.stderr)
+            for item in problems:
+                print("  - " + item, file=sys.stderr)
+            return 1
 
     out_dir = case_dir / "output"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -202,6 +221,12 @@ def main() -> int:
         produced.append(evidence_path)
     else:
         print("提示：case.json 的“证据清单”为空，跳过 03-证据清单.docx。")
+
+    if training_requested:
+        training_path = build_training(case_dir, force=True)
+        produced.append(training_path)
+    else:
+        print("提示：case.json 的庭前培训字段为空，跳过 04-庭前培训.docx。")
 
     warnings: list[str] = []
     for path in produced:
