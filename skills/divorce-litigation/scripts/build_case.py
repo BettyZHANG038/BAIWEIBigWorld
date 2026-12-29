@@ -41,6 +41,7 @@ if VENDOR.is_dir():
 try:
     from docx import Document
     from docx_fill import fill_document, fill_document_object, iter_paragraphs
+    from output_naming import labeled_name
     from build_pretraining import (
         TRAINING_FIELDS,
         build as build_training,
@@ -153,6 +154,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="生成离婚诉讼文书（本地）")
     parser.add_argument("case_dir", help="skills/divorce-litigation/cases/<case-id>")
     parser.add_argument("--profile", default=str(ROOT / "config" / "profile.json"))
+    parser.add_argument("--label", help="多当事人时填当事人备注（如 杨女士），输出文件名自动带该备注")
     args = parser.parse_args()
 
     case_dir = Path(args.case_dir)
@@ -206,16 +208,16 @@ def main() -> int:
 
     produced: list[Path] = []
 
-    complaint = out_dir / "01-民事起诉状（要素式）.docx"
+    complaint = out_dir / labeled_name("01-民事起诉状（要素式）.docx", args.label)
     fill_document(COMPLAINT_TEMPLATE, complaint, data)
     produced.append(complaint)
 
-    argument = out_dir / "02-代理词.docx"
+    argument = out_dir / labeled_name("02-代理词.docx", args.label)
     fill_document(TEMPLATES / "argument.docx", argument, data)
     produced.append(argument)
 
     evidence_items = case.get("证据清单") or []
-    evidence_path = out_dir / "03-证据清单.docx"
+    evidence_path = out_dir / labeled_name("03-证据清单.docx", args.label)
     if isinstance(evidence_items, list) and evidence_items:
         build_evidence(data, evidence_items, evidence_path)
         produced.append(evidence_path)
@@ -223,7 +225,7 @@ def main() -> int:
         print("提示：case.json 的“证据清单”为空，跳过 03-证据清单.docx。")
 
     if training_requested:
-        training_path = build_training(case_dir, force=True)
+        training_path = build_training(case_dir, force=True, label=args.label)
         produced.append(training_path)
     else:
         print("提示：case.json 的庭前培训字段为空，跳过 04-庭前培训.docx。")

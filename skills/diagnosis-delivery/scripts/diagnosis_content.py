@@ -11,8 +11,21 @@ from pathlib import Path
 from typing import Any
 
 EMOTIONS = ("愤怒", "内耗", "恐惧", "害怕")
-FIXED_GOAL = "妥善处理婚姻问题"
+FIXED_GOAL = "妥善处理婚姻、子女财产问题"
 FIXED_STRATEGY = "谈判争取最优解、诉讼兜底"
+# 两套脱敏模板：离婚常规（默认）与「先和后离」（先签协议锁定权益、再修复关系）
+PLAN_TEMPLATES = {
+    "离婚常规": {
+        "strategy": FIXED_STRATEGY,
+        "docx_plan_line": "方案：谈判为主，诉讼 兜底。",
+        "pptx": "diagnosis-deck.template.pptx",
+    },
+    "先和后离": {
+        "strategy": "先和后离、协议保障、关系修复",
+        "docx_plan_line": "方案：先和后离，协议保障、关系修复。",
+        "pptx": "diagnosis-deck-reconcile-first.template.pptx",
+    },
+}
 PROPERTY_LABELS = ["房产", "车辆", "存款、公积金", "基金、股票", "公司股权、经营性资产", "债权债务"]
 BANNED_IN_PPT = ["否则", "不然", "只会", "必将", "注定", "净身出户", "身败名裂", "一无所有", "彻底毁掉", "报复", "惩罚"]
 PLACEHOLDER_MARKERS = ("【待填写", "____", "XX", "××", "{{", "}}")
@@ -61,7 +74,13 @@ def normalize(raw: dict) -> dict:
     if differentiation:
         differentiation = re.sub(r"^差异化价值[：:]\s*", "", differentiation)
         differentiation = "".join(line.strip() for line in differentiation.splitlines())
+    plan = _clean(raw.get("PPT模板")) or "离婚常规"
+    if plan not in PLAN_TEMPLATES:
+        raise ValueError(f"未知 PPT模板「{plan}」，可选：{'、'.join(PLAN_TEMPLATES)}")
     return {
+        "plan": plan,
+        "plan_strategy": PLAN_TEMPLATES[plan]["strategy"],
+        "plan_line": PLAN_TEMPLATES[plan]["docx_plan_line"],
         "client_name": _clean(raw.get("客户称谓")),
         "subtitle": _clean(raw.get("副标题")),
         "report_month": _clean(raw.get("报告月份")),
@@ -182,8 +201,8 @@ def validate(raw: dict) -> tuple[list[str], list[str], dict]:
         errors.append("展示PPT.总结不能为空")
     elif not 450 <= n_con <= 700:
         errors.append(f"PPT总结 {n_con} 字，须450-700字")
-    if conclusion and FIXED_STRATEGY not in conclusion[-1]:
-        errors.append(f"PPT总结末段必须包含模板固定的方案名称“{FIXED_STRATEGY}”")
+    if conclusion and data["plan_strategy"] not in conclusion[-1]:
+        errors.append(f"PPT总结末段必须包含所选模板（{data['plan']}）对应的方案名称“{data['plan_strategy']}”")
     for i, p in enumerate(conclusion, 1):
         check_placeholders(f"展示PPT.总结第{i}段", p)
 

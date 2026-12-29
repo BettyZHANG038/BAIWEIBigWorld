@@ -92,6 +92,8 @@ python skills/divorce-litigation/scripts/build_case.py \
   skills/divorce-litigation/cases/<case-id>
 ```
 
+**一次任务涉及多名当事人时，生成命令须传 `--label 当事人称谓`（如 `--label 王女士`），输出文件名自动带该备注**（如 `01-民事起诉状（要素式）-王女士.docx`），交付时也呈现带备注的文件名；单当事人时保持原命名。
+
 脚本会读取：
 
 - `config/profile.json`（律师身份，本机）

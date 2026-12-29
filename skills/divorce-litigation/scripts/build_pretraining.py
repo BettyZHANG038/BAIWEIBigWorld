@@ -33,6 +33,7 @@ if VENDOR.is_dir() and str(VENDOR) not in sys.path:
     sys.path.insert(0, str(VENDOR))
 from docx import Document  # noqa: E402
 from docx_fill import fill_document  # noqa: E402
+from output_naming import labeled_name  # noqa: E402
 
 TRAINING_FIELDS = [
     "庭前培训·开庭时间",
@@ -76,7 +77,7 @@ def has_training_data(case: dict) -> bool:
     return any(str(case.get(key) or "").strip() for key in TRAINING_FIELDS)
 
 
-def build(case_dir: str | Path, *, force: bool = False) -> Path:
+def build(case_dir: str | Path, *, force: bool = False, label: str | None = None) -> Path:
     case_dir = Path(case_dir).resolve()
     case_file = case_dir / "case.json"
     if not case_file.is_file():
@@ -86,7 +87,7 @@ def build(case_dir: str | Path, *, force: bool = False) -> Path:
     if errors:
         raise ValueError("庭前培训内容校验未通过：\n" + "\n".join("  - " + item for item in errors))
 
-    out = case_dir / "output" / "04-庭前培训.docx"
+    out = case_dir / "output" / labeled_name("04-庭前培训.docx", label)
     if out.exists() and not force:
         raise FileExistsError(f"输出已存在：{out}（加 --force 覆盖）")
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -109,6 +110,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="生成离婚诉讼《庭前培训》")
     parser.add_argument("case_dir", help="skills/divorce-litigation/cases/<case-id>")
     parser.add_argument("--force", action="store_true", help="覆盖已存在的 04-庭前培训.docx")
+    parser.add_argument("--label", help="多当事人时填当事人备注（如 杨女士），输出文件名自动带该备注")
     args = parser.parse_args(argv)
 
     case_dir = Path(args.case_dir)
@@ -126,7 +128,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     try:
-        out = build(case_dir, force=args.force)
+        out = build(case_dir, force=args.force, label=args.label)
     except Exception as exc:  # noqa: BLE001
         print("生成失败：" + str(exc), file=sys.stderr)
         return 1

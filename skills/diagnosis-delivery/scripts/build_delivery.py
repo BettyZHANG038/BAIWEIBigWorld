@@ -12,9 +12,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
 from diagnosis_content import SKILL_DIR, load_json, nonspace_len, validate  # noqa: E402
 from build_case_analysis import build as build_brief  # noqa: E402
 from build_diagnosis_ppt import build_delivery_ppt  # noqa: E402
+from output_naming import labeled_name  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -23,6 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--force", action="store_true", help="覆盖同目录下已生成的两份文件")
     parser.add_argument("--donor07", help="可选：仅在找到更合适的本地成功案例时，用该 PPTX 整体替换07节")
     parser.add_argument("--validate-only", action="store_true", help="只校验 case.json 内容，不生成")
+    parser.add_argument("--label", help="多当事人时填当事人备注（如 杨女士），输出文件名自动带该备注")
     args = parser.parse_args(argv)
 
     cases_root = (SKILL_DIR / "cases").resolve()
@@ -56,8 +59,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     out_dir = case_dir / "output"
-    brief_path = out_dir / "01-案情分析与服务方案.docx"
-    deck_path = out_dir / "02-婚姻诊断书.pptx"
+    brief_path = out_dir / labeled_name("01-案情分析与服务方案.docx", args.label)
+    deck_path = out_dir / labeled_name("02-婚姻诊断书.pptx", args.label)
     if not args.force and (brief_path.exists() or deck_path.exists()):
         print("输出已存在。请确认是否覆盖（加 --force），或换一个 case-id。", file=sys.stderr)
         return 1

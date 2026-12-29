@@ -41,6 +41,7 @@ if VENDOR.is_dir():
 try:
     from docx import Document
     from docx_fill import fill_document, iter_paragraphs
+    from output_naming import labeled_name
 except ImportError as exc:  # pragma: no cover
     print("缺少 python-docx。请运行 ./setup.sh 或安装 requirements.txt。", file=sys.stderr)
     raise SystemExit(1) from exc
@@ -211,6 +212,7 @@ def main() -> int:
     parser.add_argument("--force", action="store_true", help="覆盖同目录下已生成的报结文件")
     parser.add_argument("--validate-only", action="store_true", help="只校验 case.json，不生成")
     parser.add_argument("--profile", default=str(ROOT / "config" / "profile.json"))
+    parser.add_argument("--label", help="多当事人时填当事人备注（如 杨女士），输出文件名自动带该备注")
     args = parser.parse_args()
 
     case_dir = Path(args.case_dir)
@@ -256,6 +258,7 @@ def main() -> int:
         return 0
 
     out_dir = case_dir / "output"
+    outputs = [(t, labeled_name(n, args.label)) for t, n in outputs]
     destinations = [out_dir / name for _, name in outputs]
     if not args.force and any(p.exists() for p in destinations):
         print("输出已存在。请确认是否覆盖（加 --force），或换一个 case-id。", file=sys.stderr)
@@ -264,9 +267,10 @@ def main() -> int:
 
     all_warnings: list[str] = list(warnings)
     for template, out_name in outputs:
-        fill_document(TEMPLATES / template, out_dir / out_name, data)
-        print("已生成：" + str(out_dir / out_name))
-        all_warnings.extend(scan_warnings(out_dir / out_name))
+        target = out_dir / out_name
+        fill_document(TEMPLATES / template, target, data)
+        print("已生成：" + str(target))
+        all_warnings.extend(scan_warnings(target))
 
     if all_warnings:
         print("\n需律师核对（不阻断）：")

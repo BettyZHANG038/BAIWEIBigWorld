@@ -5,10 +5,11 @@
     python build_diagnosis_ppt.py --content case.json --out "诊断书.pptx"
     python build_diagnosis_ppt.py --content case.json --out "诊断书.pptx" --donor07 "可选的07素材.pptx"
 
-本生成器使用仓库内固定的 27 页模板：
+本生成器使用仓库内固定的 28 页模板：
 1. 只替换身份占位符：封面客户称谓、律师自我介绍中的代理律师姓名；
 2. 只重写 03 案件基本情况（案情、子女、财产六项）与 05 案件分析（三层分析、总结）；
-3. 01/02/04/06/07/08 等其余页面及模板固定文字一律不动；07 仅在明确提供 --donor07 时整体替换。
+3. 02 板块含新增的第 9 页「锦旗照片合集」（素材见 assets/flags/，背景与版式同模板）；
+4. 01/02/04/06/07/08 等其余页面及模板固定文字一律不动；07 仅在明确提供 --donor07 时整体替换。
 """
 from __future__ import annotations
 
@@ -30,9 +31,16 @@ from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from diagnosis_content import TEMPLATE_DIR, clean_profile_value, load_json, load_profile, validate  # noqa: E402
+from diagnosis_content import (  # noqa: E402
+    PLAN_TEMPLATES, TEMPLATE_DIR, clean_profile_value, load_json, load_profile, validate,
+)
 
 TEMPLATE = TEMPLATE_DIR / "diagnosis-deck.template.pptx"
+
+
+def template_for(plan: str) -> Path:
+    """按 case.json 的 PPT模板 字段返回对应的 28 页脱敏模板。"""
+    return TEMPLATE_DIR / PLAN_TEMPLATES[plan]["pptx"]
 
 NS = {
     "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
@@ -1011,17 +1019,18 @@ def build_delivery_ppt(content_path: str | Path, out_path: str | Path, *,
         raise FileExistsError(f"输出已存在：{out}（加 --force 覆盖）")
     out.parent.mkdir(parents=True, exist_ok=True)
 
-    prs = Presentation(str(TEMPLATE))
-    if len(prs.slides) != 27:
-        raise ValueError(f"模板页数应为27页，实际为{len(prs.slides)}页，请核对模板")
+    deck_template = template_for(data["plan"])
+    prs = Presentation(str(deck_template))
+    if len(prs.slides) != 28:
+        raise ValueError(f"模板 {deck_template.name} 页数应为28页，实际为{len(prs.slides)}页，请核对模板")
     _fill_identity_placeholders(prs, {"{{客户称谓}}": data["client_name"], "{{代理律师姓名}}": lawyer})
 
-    # 允许变化的只有：第10-11页（03案件基本情况）、第15-16页（05案件分析）。
-    # 另可按用户明确指示，用 --donor07 整体替换第22-24页成功案例。
-    changeable = {10, 11, 15, 16}
+    # 允许变化的只有：第11-12页（03案件基本情况）、第16-17页（05案件分析）。
+    # 另可按用户明确指示，用 --donor07 整体替换第23-25页成功案例。
+    changeable = {11, 12, 16, 17}
     if donor07:
         # 07 案例页数可能不同，替换后其后的页序号会顺延；只比较07之前的固定页。
-        changeable.update(range(22, 28))
+        changeable.update(range(23, 29))
     baseline = _semantic_snapshot(prs, changeable)
 
     replace_03(prs, data)
@@ -1041,7 +1050,7 @@ def build_delivery_ppt(content_path: str | Path, out_path: str | Path, *,
         raise RuntimeError("内部校验失败：不允许改动的模板页发生变化：" + "、".join(map(str, changed)))
 
     target_text = "\n".join(
-        sh.text_frame.text for i in (10, 11, 15, 16) for sh in _iter_text_shapes(check.slides[i - 1].shapes)
+        sh.text_frame.text for i in (11, 12, 16, 17) for sh in _iter_text_shapes(check.slides[i - 1].shapes)
     )
     if "{{" in target_text or "}}" in target_text:
         raise RuntimeError("内部校验失败：历史模板占位符残留")

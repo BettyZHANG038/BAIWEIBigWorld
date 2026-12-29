@@ -67,10 +67,17 @@ def build(content_path: str | Path, out_path: str | Path, *, force: bool = False
 
     doc = Document(str(TEMPLATE))
     paras = doc.paragraphs
-    if len(paras) < 15 or any(x.text != SECTION4_TITLE for x in paras if x.text.startswith("四")):
+    if len(paras) < 14 or any(x.text != SECTION4_TITLE for x in paras if x.text.startswith("四")):
         raise ValueError("文档模板结构异常：找不到第四节固定标题")
     fixed_tail = [p.text for p in paras[11:]]
-    expected_tail = list(fixed_tail)
+    expected_tail = [
+        (data["plan_line"] if text.startswith("方案：") else text)
+        for text in fixed_tail
+    ]
+    plan_para = next((p for p in paras[11:] if p.text.startswith("方案：")), None)
+    if plan_para is None:
+        raise ValueError("文档模板结构异常：找不到“方案：”行")
+    _replace_single_run(plan_para, data["plan_line"])
     if data["differentiation"]:
         if not any(text.startswith("差异化价值") for text in expected_tail):
             raise ValueError("文档模板结构异常：找不到差异化价值段")
@@ -105,7 +112,7 @@ def build(content_path: str | Path, out_path: str | Path, *, force: bool = False
         raise ValueError("模板情绪标签段格式异常")
     label_runs[0].text = "客户的情绪："
     label_runs[1].text = emos[0]["label"]
-    label_runs[2].text = ("（夹着" + "、".join(e["label"] for e in emos[1:]) + "）") if len(emos) > 1 else ""
+    label_runs[2].text = ("+" + "+".join(e["label"] for e in emos[1:])) if len(emos) > 1 else ""
     for extra in label_runs[3:]:
         extra.text = ""
 
