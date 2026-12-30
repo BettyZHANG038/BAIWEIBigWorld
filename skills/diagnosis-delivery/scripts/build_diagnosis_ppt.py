@@ -5,10 +5,12 @@
     python build_diagnosis_ppt.py --content case.json --out "诊断书.pptx"
     python build_diagnosis_ppt.py --content case.json --out "诊断书.pptx" --donor07 "可选的07素材.pptx"
 
-本生成器使用仓库内固定的 28 页模板：
+本生成器使用仓库内两套脱敏模板（离婚常规 28 页 / 先和后离 29 页）：
 1. 只替换身份占位符：封面客户称谓、律师自我介绍中的代理律师姓名；
-2. 只重写 03 案件基本情况（案情、子女、财产六项）与 05 案件分析（三层分析、总结）；
-3. 02 板块含新增的第 9 页「锦旗照片合集」（素材见 assets/flags/，背景与版式同模板）；
+2. 只重写 03 案件基本情况（案情、子女、财产六项）与 05 案件分析第16页情感层面；
+   05 财产/子女层面、第17页综合总结（字体、内容、格式）固定沿用模板，不按个案改写；
+3. 字体/格式严格按《婚姻诊断书字体标注版》（typography.py）：标题/标签/强调=微软雅黑、
+   长段正文=宋体，主题字体 Arial + 微软雅黑；写入后整份归一化并做溢出自检；
 4. 01/02/04/06/07/08 等其余页面及模板固定文字一律不动；07 仅在明确提供 --donor07 时整体替换。
 """
 from __future__ import annotations
@@ -32,14 +34,16 @@ from pptx.dml.color import RGBColor
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from diagnosis_content import (  # noqa: E402
-    PLAN_TEMPLATES, TEMPLATE_DIR, clean_profile_value, load_json, load_profile, validate,
+    FIXED_CLAIM, FIXED_CLAIM_NO_CHILD, PLAN_TEMPLATES, TEMPLATE_DIR,
+    clean_profile_value, load_json, load_profile, validate,
 )
+import typography as _typo  # noqa: E402
 
 TEMPLATE = TEMPLATE_DIR / "diagnosis-deck.template.pptx"
 
 
 def template_for(plan: str) -> Path:
-    """按 case.json 的 PPT模板 字段返回对应的 28 页脱敏模板。"""
+    """按 case.json 的 PPT模板 字段返回对应的脱敏模板。"""
     return TEMPLATE_DIR / PLAN_TEMPLATES[plan]["pptx"]
 
 NS = {
@@ -52,6 +56,23 @@ R_ID = "{%s}id" % NS["r"]
 NAVY = RGBColor(0x22, 0x25, 0x58)
 GOLD = RGBColor(0xC8, 0x99, 0x6E)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
+
+# 字体/格式唯一标准：律所《婚姻诊断书字体标注版》——标题/小标题/标签/强调=微软雅黑，
+# 长段正文=宋体（主题字体 major/minor = Arial + 微软雅黑）。规格与归一化逻辑全部在 typography.py，
+# 生成时按同一规格写入，收尾再由 typography.normalize_deck 统一复核，确保输出与模板一致。
+BODY_FONT = _typo.BODY_FONT      # 宋体
+HEAD_FONT = _typo.TITLE_FONT     # 微软雅黑
+
+# 两套模板共用的字体/字号/行距基准（用户口径：严格按字体标注版；两套模板统一后规格相同）。
+_STD_STYLE = {
+    "summary_font": _typo.BODY_FONT, "summary_size": 12, "summary_spacing": 1.5, "summary_indent": 24,
+    "children_font": _typo.TITLE_FONT, "children_size": 13, "children_spacing": 1.5, "children_indent": 0,
+    "property_font": _typo.TITLE_FONT, "property_size": 12, "property_spacing": 1.5, "property_indent": 0,
+    "claim_font": _typo.TITLE_FONT, "claim_size": 16, "claim_spacing": 1.5, "claim_indent": 0,
+    "analysis_font": _typo.BODY_FONT, "analysis_size": 12, "analysis_spacing": 1.5, "analysis_indent": 24,
+}
+PLAN_STYLES = {"离婚常规": dict(_STD_STYLE), "先和后离": dict(_STD_STYLE)}
+PLAN_PAGES = {"离婚常规": 28, "先和后离": 29}
 
 SECTION_NAMES = {
     "01": "首席律师寄语",
@@ -105,23 +126,32 @@ def plain(text: str) -> str:
     return text.replace("**", "")
 
 
+def _is_section_marker(slide, num: str) -> bool:
+    """节分隔页：独立编号文本优先；PDF 转换版分隔页只有中文名时按中文名识别。"""
+    texts = slide_texts(slide)
+    if len(texts) > 4:
+        return False
+    if num in texts:
+        return True
+    name = SECTION_NAMES.get(num, "")
+    return bool(name) and name in texts and all(len(t) <= 12 for t in texts)
+
+
 def find_section(prs: Presentation, num: str) -> tuple[int, int]:
     """返回节分隔页与其后内容的区间 [start, end)。"""
     slides = list(prs.slides)
     start = None
     for i, s in enumerate(slides):
-        texts = slide_texts(s)
-        if num in texts and len(texts) <= 4:
+        if _is_section_marker(s, num):
             start = i
     if start is None:
-        raise ValueError(f"找不到第 {num} 节分隔页（页面上应有独立的“{num}”文本）")
+        raise ValueError(f"找不到第 {num} 节分隔页（页面上应有独立的“{num}”或节名文本）")
     end = len(slides)
     for nxt in SECTION_NAMES:
         if int(nxt) <= int(num):
             continue
         for i in range(start + 1, len(slides)):
-            texts = slide_texts(slides[i])
-            if nxt in texts and len(texts) <= 4:
+            if _is_section_marker(slides[i], nxt):
                 end = min(end, i)
                 break
     return start, end
@@ -200,7 +230,7 @@ def write_paragraphs(
     tf,
     paragraphs: list[dict],
     *,
-    font: str = "微软雅黑",
+    font: str = BODY_FONT,
     size: float = 12,
     color: RGBColor = NAVY,
     line_spacing: float = 1.5,
@@ -208,10 +238,18 @@ def write_paragraphs(
     align=PP_ALIGN.JUSTIFY,
     highlight_color: RGBColor = GOLD,
     label_color: RGBColor | None = None,
+    label_font: str | None = None,
+    indent_pt: float | None = None,
+    bold: bool = False,
 ):
-    """paragraphs: [{"label": "情感层面", "text": "...", "size": 16}, ...]"""
+    """paragraphs: [{"label": "情感层面", "text": "...", "size": 16}, ...]
+
+    indent_pt：首行缩进（磅，2 字符=24pt）；label_font：标签字体（默认同正文）；
+    bold：正文是否加粗（标签一律加粗）。
+    """
     _reset_paragraphs(tf, len(paragraphs))
     label_color = label_color or highlight_color
+    label_font = label_font or font
     for i, spec in enumerate(paragraphs):
         p = tf.paragraphs[i]
         p.alignment = align
@@ -223,8 +261,11 @@ def write_paragraphs(
         for tag in ("buChar", "buAutoNum", "buBlip", "buFont"):
             for el in pPr.findall(f"{{{NS['a']}}}{tag}"):
                 pPr.remove(el)
+        ind = spec.get("indent_pt", indent_pt)
+        if ind is not None:
+            pPr.set("indent", str(int(round(ind * 12700))))
         if spec.get("label"):
-            _add_run(p, spec["label"], font=font, size=size, color=label_color, bold=True)
+            _add_run(p, spec["label"], font=label_font, size=size, color=label_color, bold=True)
         for text, highlight in parse_marks(spec.get("text", "")):
             _add_run(
                 p,
@@ -232,7 +273,7 @@ def write_paragraphs(
                 font=font,
                 size=spec.get("size", size),
                 color=highlight_color if highlight else spec.get("color", color),
-                bold=spec.get("bold", False),
+                bold=spec.get("bold", bold),
             )
 
 
@@ -306,7 +347,7 @@ def replace_03(prs: Presentation, data: dict):
     for s in contents:
         texts = slide_texts(s)
         has_property = any(
-            ("房产" in t or re.match(r"^\s*\d+\s*[.．、]", t) or "子女情况" in t or "财产情况" in t)
+            ("子女情况" in t or "财产情况" in t or re.match(r"^\s*[1-6]\s*[.．、]", t))
             for t in texts
         )
         if has_property:
@@ -316,7 +357,8 @@ def replace_03(prs: Presentation, data: dict):
     if narrative_slide is None or facts_slide is None:
         raise ValueError("无法区分 03 的案情页与子女/财产页，请检查底稿版式")
 
-    # 案情页：保留标题，正文重建
+    # 案情页：保留标题，正文重建（字体/字号/行距严格按所选模板）
+    st = PLAN_STYLES[data["plan"]]
     body = pick_longest_body(narrative_slide, 100)
     for sh in body_shapes(narrative_slide, 100):
         if sh.shape_id != body.shape_id:
@@ -327,7 +369,8 @@ def replace_03(prs: Presentation, data: dict):
     paragraphs = [{"text": plain(p)} for p in data["case_summary"]]
     write_paragraphs(
         tf, paragraphs,
-        font="宋体", size=12, color=NAVY, line_spacing=1.5,
+        font=st["summary_font"], size=st["summary_size"], color=NAVY,
+        line_spacing=st["summary_spacing"], indent_pt=st["summary_indent"],
     )
     bring_to_front(body)
 
@@ -355,21 +398,18 @@ def replace_03(prs: Presentation, data: dict):
     if property_shape is None:
         raise ValueError("03 子女页找不到财产情况文本框")
 
-    # 子女：15pt 加粗
-    children_shape.left = Inches(3.99)
-    children_shape.top = Inches(1.55)
-    children_shape.width = Inches(5.15)
-    children_shape.height = Inches(0.9)
+    # 子女：按模板字号/加粗/行距（不覆盖模板坐标与尺寸，保持模板格式）
     tf = children_shape.text_frame
     tf.word_wrap = True
     tf.auto_size = None
     write_paragraphs(
         tf, [{"text": plain(data["children"]), "bold": True}],
-        font="微软雅黑", size=15, color=NAVY, line_spacing=1.1,
+        font=st["children_font"], size=st["children_size"], color=NAVY,
+        line_spacing=st["children_spacing"], indent_pt=st["children_indent"],
     )
     bring_to_front(children_shape)
 
-    # 财产：六项，标签加粗
+    # 财产：六项，小标题（标签）微软雅黑加粗 NAVY，正文微软雅黑 12
     items = data["property"]
     if len(items) != 6:
         raise ValueError("property 必须正好 6 项，依次为：" + "、".join(PROPERTY_LABELS))
@@ -382,41 +422,98 @@ def replace_03(prs: Presentation, data: dict):
     tf = property_shape.text_frame
     tf.word_wrap = True
     tf.auto_size = None
-    # 略向下扩展，避免长文本溢出卡片
-    property_shape.top = Inches(3.55)
-    property_shape.height = Inches(2.45)
-    prop_chars = sum(char_count(item["label"] + item["value"]) for item in items)
-    prop_size = 12 if prop_chars <= 250 else 11.5
-    prop_spacing = 1.35 if prop_chars <= 250 else 1.3
+    # 字体/字号/行距严格按字体标注版；坐标尺寸保持模板原样
     write_paragraphs(
         tf, paragraphs,
-        font="微软雅黑", size=prop_size, color=NAVY, line_spacing=prop_spacing,
-        label_color=NAVY,
+        font=st["property_font"], size=st["property_size"], color=NAVY,
+        line_spacing=st["property_spacing"], label_color=NAVY,
+        label_font=st["property_font"], indent_pt=st["property_indent"],
     )
     bring_to_front(property_shape)
 
 
-def replace_04(prs: Presentation, data: dict):
-    claims = data.get("claims") or []
-    if not claims:
-        return
+def claim_text(data: dict) -> str:
+    """04 核心诉求所有模板统一；无子女时不写「子女」。"""
+    children = str(data.get("children") or "")
+    if "未生育" in children or "无子女" in children:
+        return FIXED_CLAIM_NO_CHILD
+    return FIXED_CLAIM
+
+
+def _find_claim_shape(slide):
+    """定位 04 页「经过沟通，您的核心诉求如下：」下方的诉求文本框。"""
+    for sh in slide.shapes:
+        if not sh.has_text_frame:
+            continue
+        t = sh.text_frame.text.strip()
+        if "经过沟通" in t or not t:
+            continue
+        if (sh.left or 0) > 2800000 and 1200000 < (sh.top or 0) < 2600000:
+            return sh
+    return None
+
+
+def normalize_04(prs: Presentation, data: dict):
+    """把 04 页诉求统一写为固定文案，保证两套模板及所有交付物一致。"""
     contents = section_content(prs, "04")
     if not contents:
         raise ValueError("找不到 04 内容页")
-    slide = contents[0]
-    target = None
-    for sh in slide.shapes:
-        if sh.has_text_frame and re.match(r"^\s*1\s*[、.．]", sh.text_frame.text.strip()):
-            target = sh
-            break
+    target = _find_claim_shape(contents[0])
     if target is None:
-        raise ValueError("04 页找不到“1、……”诉求文本框")
+        raise ValueError("04 页找不到核心诉求文本框")
+    # 模板已是统一文案时不做任何改动，避免改变形状顺序/版式
+    if claim_text(data) == target.text_frame.text.strip():
+        return
+    st = PLAN_STYLES[data["plan"]]
+    write_paragraphs(
+        target.text_frame, [{"text": claim_text(data), "bold": True}],
+        font=st["claim_font"], size=st["claim_size"], color=NAVY,
+        line_spacing=st["claim_spacing"], bold=True, indent_pt=st["claim_indent"],
+    )
+
+
+def replace_04(prs: Presentation, data: dict):
+    claims = data.get("claims") or []
+    contents = section_content(prs, "04")
+    if not contents:
+        raise ValueError("找不到 04 内容页")
+    target = _find_claim_shape(contents[0])
+    if target is None:
+        raise ValueError("04 页找不到核心诉求文本框")
+    if not claims:
+        normalize_04(prs, data)
+        return
     paragraphs = [{"text": f"{i}、{c}", "bold": True} for i, c in enumerate(claims, 1)]
     write_paragraphs(
         target.text_frame, paragraphs,
-        font="微软雅黑", size=16, color=NAVY, line_spacing=1.4,
+        font=HEAD_FONT, size=16, color=NAVY, line_spacing=1.5, bold=True, indent_pt=0,
     )
     bring_to_front(target)
+
+
+def _rewrite_paragraph_text(para, text: str, *, body_font: str, body_size: float,
+                            highlight_font: str, body_color: RGBColor = NAVY,
+                            highlight_color: RGBColor = GOLD, indent_pt: float = 24,
+                            line_spacing: float = 1.5):
+    """只替换一个段落的文字（支持 **高亮**），字体/字号/缩进/行距严格按字体标注版：
+
+    正文=宋体 12；强调（**高亮**）=微软雅黑 12 加粗金色；首行缩进 2 字符；行距 1.50。
+    """
+    runs = list(para.runs)
+    for r in runs:
+        r._r.getparent().remove(r._r)
+    for chunk, hl in parse_marks(text):
+        _add_run(
+            para, chunk,
+            font=highlight_font if hl else body_font,
+            size=body_size,
+            color=highlight_color if hl else body_color,
+            bold=bool(hl),
+        )
+    para.alignment = PP_ALIGN.JUSTIFY
+    para.line_spacing = line_spacing
+    pPr = para._p.get_or_add_pPr()
+    pPr.set("indent", str(int(round(indent_pt * 12700))))
 
 
 def replace_05(prs: Presentation, data: dict):
@@ -445,66 +542,29 @@ def replace_05(prs: Presentation, data: dict):
     if analysis_slide is summary_slide:
         raise ValueError("05 的分析页与总结页无法区分，请检查底稿")
 
-    # 分析页：三段
+    # 分析页：只重写「情感层面」正文（按本案，婚姻咨询师视角梳理深层原因）；
+    # 财产层面、子女层面固定沿用模板原文，不重建整页、不改坐标尺寸，保持模板字体/格式/高亮。
     body = pick_longest_body(analysis_slide, 120)
-    for sh in body_shapes(analysis_slide, 120):
-        if sh.shape_id != body.shape_id:
-            remove_shape(sh)
-    body.left = Inches(0.45)
-    body.width = Inches(9.1)
-    body.height = Inches(5.05)
-    a = data["analysis"]
-    texts = [a["emotion"], a["property"], a["children"]]
-    paragraphs = []
-    for i, (label, text) in enumerate(zip(["情感层面", "财产层面", "子女层面"], texts)):
-        paragraphs.append({"label": label, "text": "", "space_before": 8 if i else 0})
-        paragraphs.append({"text": text})
-    total = sum(char_count(t) for t in texts)
-    size = 12
-    spacing = 1.5
-    if total > 630:
-        size = 11.5
-        spacing = 1.45
-    if total > 720:
-        size = 11
-        spacing = 1.4
     tf = body.text_frame
     tf.word_wrap = True
     tf.auto_size = None
-    write_paragraphs(
-        tf, paragraphs,
-        font="微软雅黑", size=size, color=NAVY, line_spacing=spacing,
+    st = PLAN_STYLES[data["plan"]]
+    paras = list(tf.paragraphs)
+    emo_idx = next((i for i, p in enumerate(paras) if p.text.strip() == "情感层面"), None)
+    if emo_idx is None or emo_idx + 1 >= len(paras):
+        raise ValueError("05 第16页找不到“情感层面”段落，请检查模板结构")
+    _rewrite_paragraph_text(
+        paras[emo_idx + 1], data["analysis"]["emotion"],
+        body_font=st["analysis_font"], body_size=st["analysis_size"],
+        body_color=NAVY, highlight_font=HEAD_FONT, highlight_color=GOLD,
+        indent_pt=st["analysis_indent"], line_spacing=st["analysis_spacing"],
     )
     bring_to_front(body)
 
-    # 总结页
-    body = pick_longest_body(summary_slide, 120)
-    for sh in body_shapes(summary_slide, 120):
-        if sh.shape_id != body.shape_id:
-            remove_shape(sh)
-    body.left = Inches(0.45)
-    body.width = Inches(9.1)
-    body.height = Inches(5.05)
-    conclusion = data["conclusion"]
-    paragraphs = []
-    for i, text in enumerate(conclusion):
-        spec = {"text": text, "line_spacing": 1.5, "space_before": 10 if i else 0}
-        if i == 0:
-            spec.update({"bold": True, "color": GOLD})
-        if i == len(conclusion) - 1:
-            spec.update({"size": 16, "bold": True, "color": GOLD, "space_before": 10})
-        paragraphs.append(spec)
-    total_summary = sum(char_count(p) for p in conclusion)
-    summary_size = 12 if total_summary <= 560 else 11.5
-    summary_spacing = 1.5 if total_summary <= 560 else 1.45
-    tf = body.text_frame
-    tf.word_wrap = True
-    tf.auto_size = None
-    write_paragraphs(
-        tf, paragraphs,
-        font="微软雅黑", size=summary_size, color=NAVY, line_spacing=summary_spacing,
-    )
-    bring_to_front(body)
+    # 第17页综合总结（用户口径，严格执行）：字体、内容、格式全部固定沿用模板，
+    # 不做任何改写（不删除形状、不改位置尺寸、不重写段落与 run 样式）。
+    # summary_slide 仅用于上面区分分析页/总结页，确保改写只落在第16页。
+    _ = summary_slide
 
 
 def replace_06(prs: Presentation, spec: dict):
@@ -555,7 +615,7 @@ def replace_06(prs: Presentation, spec: dict):
         tf.vertical_anchor = MSO_ANCHOR.TOP
         write_paragraphs(
             tf, page["paragraphs"],
-            font="微软雅黑", size=12, color=NAVY,
+            font=BODY_FONT, size=12, color=NAVY,
             line_spacing=1.35, space_before=3,
         )
         bring_to_front(body)
@@ -765,10 +825,10 @@ def validate_content(data: dict) -> list[str]:
         errors.append("case_summary 不能为空")
     else:
         n = sum(char_count(p) for p in summary)
-        if n > 400:
-            errors.append(f"03 案情 {n} 字，超过 400 字")
-        elif n < 300:
-            warns.append(f"03 案情 {n} 字，偏短（目标 330-400）")
+        if n > 200:
+            errors.append(f"03 案情 {n} 字，超过 200 字")
+        elif n < 80:
+            warns.append(f"03 案情 {n} 字，偏短（1-200字为宜）")
 
     if not data.get("children"):
         errors.append("children 不能为空；无子女写“婚后未生育子女。”")
@@ -791,18 +851,10 @@ def validate_content(data: dict) -> list[str]:
         elif not 200 <= n <= 300:
             errors.append(f"05 {label}层面 {n} 字，必须在 200-300 字之间")
 
-    conclusion = data.get("conclusion") or []
-    if isinstance(conclusion, str):
-        conclusion = [p for p in conclusion.split("\n\n") if p.strip()]
-    n = sum(char_count(p) for p in conclusion)
-    if not 450 <= n <= 700:
-        errors.append(f"05 总结 {n} 字，必须在 450-700 字之间")
-    if data.get("strategy") and conclusion:
-        if plain(data["strategy"]) not in plain(conclusion[-1]):
-            errors.append("05 最后一段必须包含与 06 一致的方案名称 strategy")
+    # 第17页综合总结固定沿用模板，不由数据驱动；此处不再校验 conclusion/strategy。
 
     # 用词与残留
-    joined = "\n".join(summary) + "\n" + "\n".join(str(v) for v in analysis.values()) + "\n" + "\n".join(conclusion)
+    joined = "\n".join(summary) + "\n" + "\n".join(str(v) for v in analysis.values())
     for word in BANNED:
         if word in joined:
             warns.append(f"出现可能构成负面衬托的词：“{word}”，请改为正面表述")
@@ -810,8 +862,10 @@ def validate_content(data: dict) -> list[str]:
         errors.append("正文仍有占位符（____ / XX / ××）")
     if "她" in joined or "他" in joined:
         warns.append("正文出现“她/他”，请确认不是指代客户；客户统一用“您”")
-    if not any("您" in p for p in summary):
-        warns.append("03 案情建议使用“您”称呼客户")
+    if summary and "您" not in "".join(summary):
+        warns.append("03 案情应为面对客户的“您”视角叙述")
+    if any(w in p for p in summary for w in ("万元", "存款", "股权", "产权", "贷款", "彩礼")):
+        warns.append("03 第11页不写财产详细情况，财产明细统一放第12页六项")
 
     claims = data.get("claims") or []
     if not 2 <= len(claims) <= 3:
@@ -903,20 +957,19 @@ def build(args):
         print("第 6 页荣誉海报：已统一替换为最新版（1293 面锦旗）")
     print("各节内容页：" + "，".join(f"{n} {counts[n]}页" for n in SECTION_NAMES))
     print(
-        "字数：案情 %d｜情感 %d｜财产 %d｜子女 %d｜总结 %d"
+        "字数：案情 %d｜情感 %d｜财产 %d｜子女 %d｜第17页总结固定沿用模板"
         % (
             sum(char_count(p) for p in data["case_summary"]),
             char_count(data["analysis"]["emotion"]),
             char_count(data["analysis"]["property"]),
             char_count(data["analysis"]["children"]),
-            sum(char_count(p) for p in data["conclusion"]),
         )
     )
     titles = strategy_titles(check)
     main_titles = [t for t in titles if not t.startswith("诉讼阶段")]
     if len(set(main_titles)) > 1:
         print("  ! 06 各页标题不一致：" + " / ".join(dict.fromkeys(main_titles)))
-        print("    请统一各页标题，或在 05 结尾使用与第一页一致的方案名称。")
+        print("    请统一 06 各页标题；第17页综合总结固定沿用模板，不随方案改写。")
     cases = count_case_slides(check)
     print(f"07 案例：{cases} 个")
     if cases < 3:
@@ -997,6 +1050,65 @@ def _semantic_snapshot(prs: Presentation, skip: set[int]) -> dict[int, list]:
     return snap
 
 
+def _a(tag: str) -> str:
+    return "{%s}%s" % (NS["a"], tag)
+
+
+def _xml_style(el, child: str) -> tuple:
+    """取出 a:lnSpc / a:spcBef 之类的字号或间距值。"""
+    node = el.find(_a(child))
+    if node is None:
+        return ()
+    out = []
+    for sub in node:
+        out.append((sub.tag.rsplit("}", 1)[-1], tuple(sorted(sub.attrib.items()))))
+    return tuple(out)
+
+
+def slide_style_signature(slide) -> list:
+    """固定页的样式级签名：形状位置尺寸 + 文本 + 字体（含东亚字体）+ 字号/加粗/颜色 + 段落属性。
+
+    用于保证第17页综合总结连字体、内容、格式都与模板逐字一致，而不只是文本一致。
+    """
+    sig = []
+    for sh in slide.shapes:
+        el = sh._element
+        runs = []
+        for r in el.findall(".//" + _a("r")):
+            t = r.find(_a("t"))
+            rPr = r.find(_a("rPr"))
+            sz = b = latin = ea = color = ""
+            if rPr is not None:
+                sz, b = rPr.get("sz", ""), rPr.get("b", "")
+                n = rPr.find(_a("latin"))
+                latin = n.get("typeface", "") if n is not None else ""
+                n = rPr.find(_a("ea"))
+                ea = n.get("typeface", "") if n is not None else ""
+                sf = rPr.find(_a("solidFill"))
+                if sf is not None:
+                    for c in sf:
+                        color = c.tag.rsplit("}", 1)[-1] + ":" + c.get("val", "")
+                        break
+            runs.append((t.text if t is not None else "", sz, b, latin, ea, color))
+        paragraphs = []
+        for p in el.findall(".//" + _a("p")):
+            pPr = p.find(_a("pPr"))
+            if pPr is None:
+                paragraphs.append(((), (), ()))
+                continue
+            paragraphs.append((
+                tuple(sorted((k.rsplit("}", 1)[-1], v) for k, v in pPr.attrib.items())),
+                _xml_style(pPr, "lnSpc"),
+                _xml_style(pPr, "spcBef"),
+            ))
+        sig.append((
+            sh.shape_id, str(sh.shape_type), sh.name,
+            int(sh.left or 0), int(sh.top or 0), int(sh.width or 0), int(sh.height or 0),
+            tuple(runs), tuple(paragraphs),
+        ))
+    return sig
+
+
 def build_delivery_ppt(content_path: str | Path, out_path: str | Path, *,
                        force: bool = False, donor07: str | Path | None = None) -> Path:
     raw = load_json(content_path)
@@ -1021,16 +1133,22 @@ def build_delivery_ppt(content_path: str | Path, out_path: str | Path, *,
 
     deck_template = template_for(data["plan"])
     prs = Presentation(str(deck_template))
-    if len(prs.slides) != 28:
-        raise ValueError(f"模板 {deck_template.name} 页数应为28页，实际为{len(prs.slides)}页，请核对模板")
+    expected_pages = PLAN_PAGES.get(data["plan"])
+    if expected_pages and len(prs.slides) != expected_pages:
+        raise ValueError(
+            f"模板 {deck_template.name} 页数应为{expected_pages}页，实际为{len(prs.slides)}页，请核对模板"
+        )
     _fill_identity_placeholders(prs, {"{{客户称谓}}": data["client_name"], "{{代理律师姓名}}": lawyer})
+    normalize_04(prs, data)
 
-    # 允许变化的只有：第11-12页（03案件基本情况）、第16-17页（05案件分析）。
-    # 另可按用户明确指示，用 --donor07 整体替换第23-25页成功案例。
-    changeable = {11, 12, 16, 17}
+    # 允许变化的只有：第11-12页（03案件基本情况）、第14页（04固定诉求）、第16页（05情感层面）。
+    # 第17页综合总结固定沿用模板（字体、内容、格式全部一致），纳入基线强制比对。
+    # 另可按用户明确指示，用 --donor07 整体替换07节成功案例。
+    changeable = {11, 12, 16}
     if donor07:
-        # 07 案例页数可能不同，替换后其后的页序号会顺延；只比较07之前的固定页。
-        changeable.update(range(23, 29))
+        # 07 案例页数可能不同，替换后其后的页序号会顺延；只比较 07 之前的固定页。
+        s07, _ = find_section(prs, "07")
+        changeable.update(range(s07 + 2, len(prs.slides) + 1))
     baseline = _semantic_snapshot(prs, changeable)
 
     replace_03(prs, data)
@@ -1039,6 +1157,14 @@ def build_delivery_ppt(content_path: str | Path, out_path: str | Path, *,
         donor = Presentation(str(donor07))
         copy_section(prs, donor, "07")
         normalize_case_titles(prs)
+
+    # 收尾：整份 PPT 按《字体标注版》归一化（幂等，已归一化的固定页不变），
+    # 密集页文字若超出文本框，自动按 0.05 步长微调行距；仍有溢出则拒绝输出。
+    typo_report = _typo.normalize_deck(prs)
+    if typo_report["overflow_after_fit"]:
+        raise RuntimeError(
+            "字体/排版自检未通过（文字可能溢出或压叠）：" + "；".join(typo_report["overflow_after_fit"])
+        )
     prs.save(str(out))
 
     # ---- 重新打开做版式/完整性校验 ----
@@ -1048,6 +1174,10 @@ def build_delivery_ppt(content_path: str | Path, out_path: str | Path, *,
     if baseline != after:
         changed = [i for i in baseline if baseline.get(i) != after.get(i)]
         raise RuntimeError("内部校验失败：不允许改动的模板页发生变化：" + "、".join(map(str, changed)))
+    # 第17页连字体、字号、颜色、段落间距等格式都须与模板一致
+    template_prs = Presentation(str(deck_template))
+    if slide_style_signature(check.slides[16]) != slide_style_signature(template_prs.slides[16]):
+        raise RuntimeError("内部校验失败：第17页综合总结与模板不一致（字体/内容/格式须全部保持模板原貌）")
 
     target_text = "\n".join(
         sh.text_frame.text for i in (11, 12, 16, 17) for sh in _iter_text_shapes(check.slides[i - 1].shapes)
@@ -1058,6 +1188,10 @@ def build_delivery_ppt(content_path: str | Path, out_path: str | Path, *,
         sh.text_frame.text for sh in _iter_text_shapes(check.slides[0].shapes)
     ):
         raise RuntimeError("内部校验失败：封面客户称谓未替换")
+    # 字体/格式合规复核：仅 微软雅黑/宋体 + 主题 Arial/微软雅黑，关键页字号/缩进/行距达标，无溢出压叠
+    typo_issues = _typo.audit_deck(check)
+    if typo_issues:
+        raise RuntimeError("字体/格式合规校验未通过：\n" + "\n".join("  - " + x for x in typo_issues))
     return out
 
 

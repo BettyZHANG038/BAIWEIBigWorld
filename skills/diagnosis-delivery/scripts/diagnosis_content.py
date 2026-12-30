@@ -11,9 +11,14 @@ from pathlib import Path
 from typing import Any
 
 EMOTIONS = ("愤怒", "内耗", "恐惧", "害怕")
-FIXED_GOAL = "妥善处理婚姻、子女财产问题"
+# 04 核心诉求（PPT）与「客户目标」（DOCX）统一口径；无子女时去掉「子女」
+FIXED_CLAIM = "和平离婚，妥善处理财产及子女抚养问题"
+FIXED_CLAIM_NO_CHILD = "和平离婚，妥善处理财产问题"
+FIXED_GOAL = FIXED_CLAIM
 FIXED_STRATEGY = "谈判争取最优解、诉讼兜底"
-# 两套脱敏模板：离婚常规（默认）与「先和后离」（先签协议锁定权益、再修复关系）
+# 两套脱敏模板：离婚常规（默认）与「先和后离」（先签协议锁定权益、再修复关系）；页面结构/06/07 不同，
+# 但字体格式已统一为《婚姻诊断书字体标注版》（见 typography.py）。
+# DOCX「方案：」行统一固定为「谈判为主，诉讼兜底」；PPT 06 办案思路按各自模板固定
 PLAN_TEMPLATES = {
     "离婚常规": {
         "strategy": FIXED_STRATEGY,
@@ -22,13 +27,33 @@ PLAN_TEMPLATES = {
     },
     "先和后离": {
         "strategy": "先和后离、协议保障、关系修复",
-        "docx_plan_line": "方案：先和后离，协议保障、关系修复。",
+        "docx_plan_line": "方案：谈判为主，诉讼 兜底。",
         "pptx": "diagnosis-deck-reconcile-first.template.pptx",
     },
 }
 PROPERTY_LABELS = ["房产", "车辆", "存款、公积金", "基金、股票", "公司股权、经营性资产", "债权债务"]
 BANNED_IN_PPT = ["否则", "不然", "只会", "必将", "注定", "净身出户", "身败名裂", "一无所有", "彻底毁掉", "报复", "惩罚"]
 PLACEHOLDER_MARKERS = ("【待填写", "____", "XX", "××", "{{", "}}")
+
+# 05 案件分析：财产层面、子女层面固定沿用所选模板原文；仅情感层面按本案写（参考模板逻辑，以婚姻咨询师身份梳理婚姻深层原因）。
+# 05 情感层面不得出现法律层面分析（法律结论、程序、证据与权益计算口径）
+LEGAL_ANALYSIS_WORDS = [
+    "彩礼返还", "共同财产分割", "分割比例", "产权归属", "共同还贷", "房屋归属", "经济补偿",
+    "抚养费标准", "抚养权归属", "证据链", "举证", "保全财产", "财产保全", "诉讼", "司法",
+    "法条", "民法典", "法院", "判决", "连带责任", "债务承担", "协议效力", "待核实",
+]
+# 财产情况六项只简述事实、不写法律分析（「待核实」是允许的未知标记，不在此列）
+PROPERTY_LEGAL_WORDS = [w for w in LEGAL_ANALYSIS_WORDS if w != "待核实"]
+# 03 案情页（面对客户「您」的视角）：不写诉求、不写法律分析、不写财产明细
+SUMMARY_FORBIDDEN = ["诉求", "希望", "要求离婚", "主张", "争取抚养", "想要", "愿意", "不同意"]
+# 03 第11页只写婚姻时间线、关键事实与关键矛盾，不写财产详细情况；财产明细统一放第12页六项
+PROPERTY_DETAIL_WORDS = [
+    "万元", "元", "持股", "股权", "存款", "公积金", "保单", "首付", "产权", "法人",
+    "基金", "股票", "彩礼", "五金", "债权债务", "债务", "房贷", "贷款", "首饰", "镯", "项链", "黄金",
+]
+# 03 第12页子女情况只写一句，如「婚内育有一子，现22岁。」
+CHILDREN_ONE_LINE_MAX = 30
+CHILDREN_EXTRA_WORDS = ("；", ";", "您", "你", "抚养", "希望", "诉求", "安排", "照顾", "协助", "就读", "照料")
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 TEMPLATE_DIR = SKILL_DIR / "templates"
@@ -96,6 +121,7 @@ def normalize(raw: dict) -> dict:
             "property": _clean(a.get("财产层面")),
             "children": _clean(a.get("子女层面")),
         },
+        # 仅兼容旧 case.json；第17页综合总结固定沿用模板，不再由该字段驱动
         "conclusion": as_list(ppt.get("总结")),
     }
 
@@ -131,8 +157,10 @@ def validate(raw: dict) -> tuple[list[str], list[str], dict]:
     if not facts:
         errors.append("客户案情不能为空")
     else:
-        if not 180 <= n_facts <= 240:
-            errors.append(f"客户案情 {n_facts} 字，须控制在约200字（允许180-240字，不含空白）")
+        if n_facts > 200:
+            errors.append(f"客户案情 {n_facts} 字，须控制在200字以内（1-200字）")
+        elif n_facts < 100:
+            warnings.append(f"客户案情 {n_facts} 字，偏短；建议约150-200字")
         if any(p in facts for p in ("您", "你", "我")):
             errors.append("客户案情必须用第三人称，不使用“我/你/您”")
         check_placeholders("客户案情", facts)
@@ -149,9 +177,13 @@ def validate(raw: dict) -> tuple[list[str], list[str], dict]:
         seen.add(label)
         if len(text) < 20:
             errors.append(f"情绪分析第{i}项（{label or '未命名'}）内容过短，须结合本案事实套用该情绪的处理重点")
+        elif nonspace_len(text) > 200:
+            errors.append(f"情绪分析第{i}项（{label or '未命名'}）{nonspace_len(text)} 字，须控制在200字以内（1-200字）")
         check_placeholders(f"情绪分析第{i}项", text)
     if len(emotions) > 2:
         warnings.append("建议只突出1项主情绪、必要时加1项次要情绪；情绪过多会分散客户注意力")
+    if emotions and emotions[0]["label"] != "恐惧":
+        warnings.append("情绪首选“恐惧”（用户口径）；如案情事实确实更支持其他主情绪可保留，请确认已按对应处理重点填写")
     if data["differentiation"]:
         check_placeholders("差异化价值", data["differentiation"])
     else:
@@ -162,18 +194,47 @@ def validate(raw: dict) -> tuple[list[str], list[str], dict]:
     n_sum = sum(nonspace_len(p) for p in summary)
     if not summary:
         errors.append("展示PPT.案件基本情况不能为空")
-    elif n_sum > 400:
-        errors.append(f"PPT案件基本情况 {n_sum} 字，超过400字，请精简为330-400字")
-    elif n_sum < 300:
-        warnings.append(f"PPT案件基本情况 {n_sum} 字，偏短；模板版式建议330-400字")
+    elif n_sum > 200:
+        errors.append(f"PPT案件基本情况 {n_sum} 字，超过200字，请精简为1-200字")
+    elif n_sum < 80:
+        warnings.append(f"PPT案件基本情况 {n_sum} 字，偏短；建议约120-200字")
+    if summary and "您" not in "".join(summary):
+        warnings.append("PPT案件基本情况建议用面对客户的“您”视角叙述")
     for i, p in enumerate(summary, 1):
         check_placeholders(f"展示PPT.案件基本情况第{i}段", p)
-        if any(x in p for x in ("我",)):
-            warnings.append("PPT案件基本情况以“您”称呼客户，避免第一人称“我”")
+        for word in SUMMARY_FORBIDDEN:
+            if word in p:
+                errors.append(
+                    f"展示PPT.案件基本情况第{i}段出现诉求表述“{word}”：03 案情页只以面对客户的视角按时间线"
+                    "（相识、结婚、生育、户籍、婚后重要矛盾、如今现状）陈述婚姻事实，不写当事人诉求"
+                )
+                break
+        for word in LEGAL_ANALYSIS_WORDS:
+            if word in p:
+                errors.append(
+                    f"展示PPT.案件基本情况第{i}段出现法律分析表述“{word}”：03 案情页不写任何法律分析"
+                )
+                break
+        for word in PROPERTY_DETAIL_WORDS:
+            if word in p:
+                errors.append(
+                    f"展示PPT.案件基本情况第{i}段出现财产明细“{word}”：第11页不写财产详细情况，"
+                    "只着重陈述婚姻时间线、关键事实与关键矛盾；财产明细统一放第12页六项"
+                )
+                break
 
-    if not data["children"]:
+    children = data["children"]
+    if not children:
         errors.append("展示PPT.子女情况不能为空；无子女可写“婚后未生育子女。”")
-    check_placeholders("展示PPT.子女情况", data["children"])
+    else:
+        check_placeholders("展示PPT.子女情况", children)
+        if nonspace_len(children) > CHILDREN_ONE_LINE_MAX or any(x in children for x in CHILDREN_EXTRA_WORDS):
+            errors.append(
+                "展示PPT.子女情况只写一句（如“婚内育有一子，现22岁。”），"
+                "不加抚养安排、照护现状、诉求等任何其他内容"
+            )
+        elif "育有" not in children and "未生育" not in children:
+            warnings.append("展示PPT.子女情况建议采用“婚内育有一子，现22岁。”句式")
 
     prop = data["property"]
     if len(prop) != 6:
@@ -185,33 +246,35 @@ def validate(raw: dict) -> tuple[list[str], list[str], dict]:
             if not item["value"]:
                 errors.append(f"财产情况第{i+1}项内容不能为空；无则写“无”，不明写“待核实”")
             check_placeholders(f"展示PPT.财产情况.{PROPERTY_LABELS[i]}", item["value"])
+            for word in PROPERTY_LEGAL_WORDS:
+                if word in item["value"]:
+                    errors.append(
+                        f"财产情况第{i+1}项出现法律分析表述“{word}”；财产情况只简述事实，"
+                        "不写法律分析，未知写“待核实”"
+                    )
+                    break
 
-    for key, label in (("emotion", "情感"), ("property", "财产"), ("children", "子女")):
-        text = data["analysis"][key]
-        n = nonspace_len(text)
-        if not text:
-            errors.append(f"展示PPT.案件分析.{label}层面不能为空")
-        elif not 200 <= n <= 300:
-            errors.append(f"PPT案件分析.{label}层面 {n} 字，须200-300字")
-        check_placeholders(f"PPT案件分析.{label}层面", text)
+    # 05 第16页：仅情感层面按本案写；财产层面、子女层面固定沿用所选模板原文（不由 case.json 驱动）
+    emotion_text = data["analysis"]["emotion"]
+    n_emotion = nonspace_len(emotion_text)
+    if not emotion_text:
+        errors.append("展示PPT.案件分析.情感层面不能为空")
+    elif not 200 <= n_emotion <= 300:
+        errors.append(f"PPT案件分析.情感层面 {n_emotion} 字，须200-300字")
+    check_placeholders("PPT案件分析.情感层面", emotion_text)
+    for word in LEGAL_ANALYSIS_WORDS:
+        if word in emotion_text:
+            errors.append(f"PPT案件分析.情感层面出现法律层面表述“{word}”；05 情感层面不写任何法律层面分析")
 
-    conclusion = data["conclusion"]
-    n_con = sum(nonspace_len(p) for p in conclusion)
-    if not conclusion:
-        errors.append("展示PPT.总结不能为空")
-    elif not 450 <= n_con <= 700:
-        errors.append(f"PPT总结 {n_con} 字，须450-700字")
-    if conclusion and data["plan_strategy"] not in conclusion[-1]:
-        errors.append(f"PPT总结末段必须包含所选模板（{data['plan']}）对应的方案名称“{data['plan_strategy']}”")
-    for i, p in enumerate(conclusion, 1):
-        check_placeholders(f"展示PPT.总结第{i}段", p)
-
-    ppt_text = "\n".join(summary) + "\n" + "\n".join(data["analysis"].values()) + "\n" + "\n".join(conclusion)
+    # 第17页综合总结固定沿用模板（字体、内容、格式全部一致），不由 case.json 驱动；
+    # 兼容保留 conclusion 字段读取，但不再校验、不参与任何输出。
+    ppt_text = "\n".join(summary) + "\n" + emotion_text
     for word in BANNED_IN_PPT:
         if word in ppt_text:
             warnings.append(f"PPT出现可能构成负面衬托的词“{word}”，请改为正面表述")
-    if re.search(r"她|(?<!其)他", ppt_text):
-        warnings.append("PPT正文出现“她/他”，请确认不是指代客户；对客户统一称“您”")
+    # 03 案情页与 05 情感层面对客户统一称“您”
+    if re.search(r"她|(?<!其)他", emotion_text):
+        warnings.append("PPT 05 情感层面出现“她/他”，请确认不是指代客户；对客户统一称“您”")
     return errors, warnings, data
 
 

@@ -15,11 +15,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
 from output_naming import find_output  # noqa: E402
 from diagnosis_content import (  # noqa: E402
-    SKILL_DIR, TEMPLATE_DIR, clean_profile_value, load_json, load_profile, nonspace_len, validate,
+    CHILDREN_EXTRA_WORDS, CHILDREN_ONE_LINE_MAX, LEGAL_ANALYSIS_WORDS,
+    PROPERTY_DETAIL_WORDS, SKILL_DIR, SUMMARY_FORBIDDEN, TEMPLATE_DIR,
+    clean_profile_value, load_json, load_profile, nonspace_len, validate,
 )
 from build_diagnosis_ppt import (  # noqa: E402
-    _fill_identity_placeholders, _iter_text_shapes, _semantic_snapshot, template_for,
+    _fill_identity_placeholders, _iter_text_shapes, _semantic_snapshot, claim_text,
+    find_section, pick_longest_body, slide_style_signature, template_for,
 )
+import typography as T  # noqa: E402
 
 DOCX_TEMPLATE = TEMPLATE_DIR / "case-analysis.template.docx"
 SECTION4_TITLE = "四　我们提供的方案及差异化价值"
@@ -104,19 +108,20 @@ def main(argv: list[str] | None = None) -> int:
     lawyer = clean_profile_value(profile.get("代理律师姓名"))
     prs_template = Presentation(str(template_for(data["plan"])))
     _fill_identity_placeholders(prs_template, {"{{客户称谓}}": data["client_name"], "{{代理律师姓名}}": lawyer})
-    optional07 = {23, 24, 25}
-    allowed_changes = {11, 12, 16, 17} | optional07
+    s07, e07 = find_section(prs_template, "07")
+    optional07 = set(range(s07 + 2, e07 + 1))  # 07 成功案例内容页（1-based）
+    allowed_changes = {11, 12, 14, 16, 17} | optional07
     prs = Presentation(str(deck))
     if len(prs.slides) != len(prs_template.slides):
         # 仅替换07且新案例页数不同：之后的页序号顺延，仅核对07之前的固定页。
-        allowed_changes = {11, 12, 16, 17} | set(range(23, len(prs_template.slides) + 1))
+        allowed_changes = {11, 12, 14, 16, 17} | set(range(s07 + 2, len(prs_template.slides) + 1))
     baseline = _semantic_snapshot(prs_template, allowed_changes)
     after = _semantic_snapshot(prs, set(range(1, len(prs.slides) + 1)) - set(baseline))
     if baseline != after:
         changed = [i for i in baseline if baseline.get(i) != after.get(i)]
         errors.append("PPT 非目标页面被改动：" + "、".join(map(str, changed)))
-    if len(prs.slides) != 28:
-        print(f"  · PPT 共{len(prs.slides)}页（模板28页；如已按授权替换07，页数可变化）")
+    if len(prs.slides) != len(prs_template.slides):
+        print(f"  · PPT 共{len(prs.slides)}页（模板{len(prs_template.slides)}页；如已按授权替换07，页数可变化）")
     else:
         printable = "\n".join(
             sh.text_frame.text for i in range(1, len(prs.slides) + 1)
@@ -125,13 +130,64 @@ def main(argv: list[str] | None = None) -> int:
         )
         if any(x in printable for x in ("{{", "}}", "【待填写】")):
             errors.append("PPT 存在未替换占位符")
-    # 02 板块第9页锦旗照片合集：标题与三张照片须与模板一致
+    # 02 板块第9页锦旗照片：标题与三张照片须与模板一致（两套模板标题略有差异）
     flag_slide = prs.slides[8]
     flag_text = "\n".join(sh.text_frame.text for sh in _iter_text_shapes(flag_slide.shapes))
-    if "锦旗照片合集" not in flag_text:
-        errors.append("PPT 第9页缺少「锦旗照片合集」标题")
+    if "锦旗照片" not in flag_text:
+        errors.append("PPT 第9页缺少锦旗照片标题")
     if sum(1 for sh in flag_slide.shapes if sh.shape_type == 13) != 4:
         errors.append("PPT 第9页锦旗照片数量与模板不一致（应为背景图+3张锦旗照片）")
+    # 04 核心诉求：两套模板与所有交付统一
+    claim_slide_text = "\n".join(sh.text_frame.text for sh in _iter_text_shapes(prs.slides[13].shapes))
+    if claim_text(data) not in claim_slide_text:
+        errors.append(f"PPT 04 核心诉求未统一为“{claim_text(data)}”")
+    # 03 第11页案情：面对客户的「您」视角，写婚姻事实/关键矛盾/现状；不写诉求、法律分析、财产明细
+    summary_slide_text = "\n".join(sh.text_frame.text for sh in _iter_text_shapes(prs.slides[10].shapes))
+    if "您" not in summary_slide_text:
+        errors.append("PPT 03 案情页应为面对客户的“您”视角")
+    for word in SUMMARY_FORBIDDEN:
+        if word in summary_slide_text:
+            errors.append(f"PPT 03 案情页出现诉求表述“{word}”：该页只陈述婚姻事实与关键矛盾")
+            break
+    for word in LEGAL_ANALYSIS_WORDS:
+        if word in summary_slide_text:
+            errors.append(f"PPT 03 案情页出现法律分析表述“{word}”：该页不写任何法律分析")
+            break
+    for word in PROPERTY_DETAIL_WORDS:
+        if word in summary_slide_text:
+            errors.append(f"PPT 03 第11页出现财产明细“{word}”：该页只写婚姻时间线、关键事实与关键矛盾")
+            break
+    # 03 第12页子女情况：只写一句，不加任何其他内容
+    children_slide = prs.slides[11]
+    children_shapes = [
+        sh for sh in _iter_text_shapes(children_slide.shapes)
+        if ("育有" in sh.text_frame.text or "未生育" in sh.text_frame.text)
+        and sh.text_frame.text.strip() not in ("子女情况", "财产情况（当事人陈述财产情况）")
+    ]
+    if len(children_shapes) != 1:
+        errors.append("PPT 03 第12页子女情况文本框未找到或不唯一")
+    else:
+        children_text = children_shapes[0].text_frame.text.strip()
+        if norm(children_text) != norm(data["children"]):
+            errors.append("PPT 03 第12页子女情况与 case.json 不一致，或写入了其他附加内容")
+        elif nonspace_len(children_text) > CHILDREN_ONE_LINE_MAX or any(x in children_text for x in CHILDREN_EXTRA_WORDS):
+            errors.append("PPT 03 第12页子女情况只写一句（如“婚内育有一子，现22岁。”），不加任何其他内容")
+    # 05 第16页：情感层面按本案写；财产/子女层面固定沿用模板原文；不写法律层面分析
+    analysis_slide_text = "\n".join(sh.text_frame.text for sh in _iter_text_shapes(prs.slides[15].shapes))
+    for word in LEGAL_ANALYSIS_WORDS:
+        if word in analysis_slide_text:
+            errors.append(f"PPT 05 情感层面出现法律层面表述“{word}”")
+    tpl_body = pick_longest_body(prs_template.slides[15], 120)
+    tpl_paras = [p.text.strip() for p in tpl_body.text_frame.paragraphs]
+
+    def _fixed_block(label: str) -> str:
+        i = next((k for k, t in enumerate(tpl_paras) if t == label), None)
+        return tpl_paras[i + 1] if i is not None and i + 1 < len(tpl_paras) else ""
+
+    for label in ("财产层面", "子女层面"):
+        block = _fixed_block(label)
+        if block and norm(block) not in norm(analysis_slide_text):
+            errors.append(f"PPT 05 {label}未与模板逐字一致（该层面固定沿用模板原文）")
     cover_text = "\n".join(sh.text_frame.text for sh in _iter_text_shapes(prs.slides[0].shapes))
     if data["client_name"] not in cover_text:
         errors.append("PPT 封面客户称谓未更新")
@@ -148,15 +204,18 @@ def main(argv: list[str] | None = None) -> int:
     for item in data["property"]:
         if norm(item["value"])[:20] not in nt:
             errors.append(f"PPT 03 财产情况未写入：{item['label']}")
-    for key, label in (("emotion", "情感"), ("property", "财产"), ("children", "子女")):
-        if norm(data["analysis"][key])[:30] not in nt:
-            errors.append(f"PPT 05 {label}层面未完整写入")
-    for p in data["conclusion"]:
-        if norm(p)[:24] not in nt:
-            errors.append("PPT 05 总结段落未完整写入")
-            break
+    if norm(data["analysis"]["emotion"])[:30] not in nt:
+        errors.append("PPT 05 情感层面未完整写入")
+    # 第17页综合总结固定沿用模板：字体、内容、格式（含位置尺寸、段落属性）全部一致
+    template_prs = Presentation(str(template_for(data["plan"])))
+    if slide_style_signature(prs.slides[16]) != slide_style_signature(template_prs.slides[16]):
+        errors.append("PPT 第17页综合总结与模板不一致：字体、内容、格式须全部保持模板原貌")
     if any(x in target_text for x in ("{{", "}}", "【待填写】")):
         errors.append("PPT 目标页存在占位符")
+    # 字体/格式标准：严格按《婚姻诊断书字体标注版》——仅微软雅黑/宋体 + 主题 Arial/微软雅黑，
+    # 关键页字号/首行缩进/行距达标，文字无溢出压叠。
+    for x in T.audit_deck(prs):
+        errors.append("PPT 字体/格式不符合字体标注版：" + x)
 
     if errors:
         print("诊断交付校验未通过：")
@@ -165,7 +224,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print("诊断交付校验通过：")
     print(f"  · DOCX：客户案情约 {nonspace_len(data['client_facts'])} 字；情绪 {len(data['emotions'])} 项；第四部分方案同模板，差异化价值{'已按本案写入' if data['differentiation'] else '沿用模板'}。")
-    print(f"  · PPT：{len(prs.slides)} 页；03/05 已写入；其余固定页面语义与模板一致（07 按可选素材例外检查）。")
+    print(f"  · PPT：{len(prs.slides)} 页；03 案情/子女/财产与 05 情感层面已写入；05 财产/子女层面、第17页综合总结与模板逐字一致；其余固定页面语义与模板一致（07 按可选素材例外检查）。")
+    print("  · PPT 字体/格式：仅 微软雅黑 / 宋体（主题 Arial + 微软雅黑）；标题·标签·强调微软雅黑、正文宋体；字号/缩进/行距符合字体标注版，无溢出压叠。")
     print("  · 未写入任何文件。")
     return 0
 

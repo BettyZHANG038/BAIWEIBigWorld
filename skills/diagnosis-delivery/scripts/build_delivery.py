@@ -74,12 +74,11 @@ def main(argv: list[str] | None = None) -> int:
         print("生成失败：" + str(exc), file=sys.stderr)
         return 1
     print(
-        "完成：客户案情 %d字；PPT案情 %d字；三层分析 %d/%d/%d字；总结 %d字"
+        "完成：客户案情 %d字；PPT案情 %d字；05 情感层面 %d字；05 财产/子女层面与第17页总结固定沿用模板"
         % (
             nonspace_len(data["client_facts"]),
             sum(nonspace_len(p) for p in data["case_summary"]),
-            *(nonspace_len(data["analysis"][k]) for k in ("emotion", "property", "children")),
-            sum(nonspace_len(p) for p in data["conclusion"]),
+            nonspace_len(data["analysis"]["emotion"]),
         )
     )
     print("提醒：事实、金额及材料须律师核对；本文件系 AI 辅助制作，不构成结果承诺。")
